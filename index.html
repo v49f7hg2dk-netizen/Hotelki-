@@ -267,12 +267,40 @@ function parseHTML(html,u){
  if(pr!=null){const pp=parsePrice(pr);if(pp&&pp.n>0){out.price=pp.n;out.cur=CUR[cur]||cur||pp.cur}}
  return out}
 function withTimeout(url,ms,opt){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeout(t))}
+async function readText(r){
+ const buf=await r.arrayBuffer();
+ const head=new TextDecoder("latin1").decode(buf.slice(0,4000));
+ let cs=(head.match(/<meta[^>]+charset=["']?([\w-]+)/i)||[])[1]||((r.headers.get("content-type")||"").match(/charset=([\w-]+)/i)||[])[1]||"utf-8";
+ let t;try{t=new TextDecoder(cs).decode(buf)}catch(e){t=new TextDecoder("utf-8").decode(buf)}
+ if((t.match(/\uFFFD/g)||[]).length>3){try{t=new TextDecoder("windows-1251").decode(buf)}catch(e){}}
+ return t}
 function fetchHTML(u){
  const e=encodeURIComponent(u),px=(S.cfg.proxy||"").trim(),list=[];
  if(px)list.push(px+(px.includes("?")?"&":"?")+"url="+e);
  list.push("https://api.allorigins.win/raw?url="+e,"https://proxy.cors.dev/"+u,"https://corsproxy.io/?url="+e);
  return Promise.any(list.map(x=>withTimeout(x,9000).then(async r=>{
-  if(!r.ok)throw 0;const t=await r.text();if(t.length<300||!/<html|<head|<meta/i.test(t))throw 0;return t})))}
+  if(!r.ok)throw 0;const t=await readText(r);if(t.length<300||!/<html|<head|<meta/i.test(t))throw 0;return t})))}
+async function wbMeta(nm,u){
+ const vol=Math.floor(nm/1e5),part=Math.floor(nm/1e3),path="/vol"+vol+"/part"+part+"/"+nm;
+ const cache=L("h_wb",{});
+ const tryB=async n=>{const b=String(n).padStart(2,"0");
+  const r=await withTimeout("https://basket-"+b+".wbbasket.ru"+path+"/info/ru/card.json",6000);
+  if(!r.ok)throw 0;return{b,j:await r.json()}};
+ let res=null;
+ if(cache[vol]!=null){try{res=await tryB(cache[vol])}catch(e){}}
+ if(!res)res=await Promise.any(Array.from({length:70},(_,i)=>tryB(i+1)));
+ cache[vol]=+res.b;W("h_wb",cache);
+ const j=res.j,brand=j.selling&&j.selling.brand_name,name=clean(j.imt_name||j.slug||"");
+ const out={title:brand&&name&&!name.toLowerCase().includes(brand.toLowerCase())?brand+" "+name:name,
+  img:"https://basket-"+res.b+".wbbasket.ru"+path+"/images/big/1.webp",shop:"Wildberries"};
+ const px=(S.cfg.proxy||"").trim();
+ if(px){try{
+  const api="https://card.wb.ru/cards/v4/detail?appType=1&curr=rub&dest=-1257786&spp=30&nm="+nm;
+  const r=await withTimeout(px+(px.includes("?")?"&":"?")+"url="+encodeURIComponent(api),9000);
+  if(r.ok){const p=(JSON.parse(await r.text()).products||[])[0];
+   const v=p&&(p.sizes&&p.sizes[0]&&p.sizes[0].price&&p.sizes[0].price.product||p.salePriceU);
+   if(v){out.price=v/100;out.cur="₽"}}}catch(e){}}
+ return out}
 async function jinaMeta(u){
  const r=await withTimeout("https://r.jina.ai/"+u,12000,{headers:{Accept:"application/json"}});
  const d=((await r.json())||{}).data||{};const out={title:clean(d.title)};
@@ -280,6 +308,9 @@ async function jinaMeta(u){
  return out}
 async function fetchMeta(u){
  let out={};
+ const wm=u.match(/(?:wildberries\.[a-z]+|wb\.ru)\/catalog\/(\d{5,})/i);
+ if(wm){try{out=await wbMeta(+wm[1],u)}catch(e){out={}}
+  if(out.title&&out.img)return out}
  const [h,m]=await Promise.allSettled([fetchHTML(u),
   withTimeout("https://api.microlink.io/?url="+encodeURIComponent(u),10000).then(r=>r.json())]);
  if(h.status=="fulfilled"){try{out=parseHTML(h.value,u)}catch(e){}}
