@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Хотелки</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1f1d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Хотелки">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#f3f1ee;--card:#fff;--tx:#1d1d22;--mut:#777;--bd:#e3e0dc;--ac:#4f46e5;--r:#e53935;--o:#fb8c00;--g:#2e9e4f;--sh:0 1px 4px #0002}
+@media(prefers-color-scheme:dark){:root{--bg:#15141c;--card:#222030;--tx:#eeeaf5;--mut:#9a95aa;--bd:#33304a;--ac:#8b84ff;--sh:0 1px 4px #0006}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,sans-serif}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;max-width:100%}
+button{cursor:pointer}button:active{transform:scale(.97)}
+input[type=checkbox]{width:auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 12px;border-bottom:1px solid var(--bd)}
+.top{display:flex;gap:8px;align-items:center}
+.top h1{font-size:19px;margin:0;flex:1}
+#sync{font-size:12px;color:var(--mut)}
+.bar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bar input[type=search]{flex:1 1 140px}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.chip{padding:5px 11px;border-radius:99px;white-space:nowrap;font-size:14px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{display:none;margin-top:8px;gap:6px}
+.tabs button{flex:1;font-weight:600}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#alerts{padding:8px 12px 0}
+.alert{background:#2e9e4f22;border:1px solid var(--g);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;cursor:pointer}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px 100px;max-width:1200px;margin:0 auto}
+.list h2{margin:4px 2px 8px;font-size:17px;display:flex;justify-content:space-between}
+.list h2 small{color:var(--mut);font-weight:400}
+.empty{color:var(--mut);text-align:center;padding:24px 0;font-size:14px}
+.card{position:relative;background:var(--card);border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:var(--sh);border-left:7px solid var(--bd);touch-action:pan-y;animation:in .25s ease;user-select:none;-webkit-user-select:none}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes flash{0%,100%{background:var(--card)}30%{background:#fb8c0044}}
+.card.flash{animation:flash 1.4s}
+.card.red{border-left-color:var(--r)}.card.orange{border-left-color:var(--o)}.card.green{border-left-color:var(--g)}
+.card.bought{opacity:.5}.card.bought .t{text-decoration:line-through}
+.card img{width:100%;height:140px;object-fit:cover;display:block;background:var(--bd);pointer-events:none}
+.in{padding:9px 10px}
+.t{font-weight:600;word-break:break-word;cursor:pointer}
+.pr{margin-top:3px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.pr b{font-size:18px}.down{color:var(--g);font-size:13px}.up{color:var(--r);font-size:13px}
+.tg{font-size:13px;color:var(--mut)}.hit{color:var(--g);font-weight:700}
+.sh{font-size:13px}.sh a{color:var(--ac)}
+.note{font-size:13px;color:var(--mut);margin-top:3px}
+.acts{display:flex;gap:6px;margin-top:7px;align-items:center}
+.acts button{padding:4px 9px}.acts .sp{flex:1}
+.hint{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 16px;font-weight:700;color:#fff;opacity:0}
+.hl{left:0;background:var(--g)}.hr{right:0;background:var(--r)}
+.modal{display:none;position:fixed;inset:0;z-index:20;background:#0008;align-items:flex-end;justify-content:center}
+.modal.show{display:flex}
+@media(min-width:760px){.modal{align-items:center}}
+.box{background:var(--bg);border-radius:18px 18px 0 0;padding:14px;width:100%;max-width:460px;max-height:94dvh;overflow:auto;display:grid;gap:8px;animation:up .2s ease;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.box{border-radius:18px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.box h3{margin:0}
+.two{display:flex;gap:6px}.two>*{flex:1;min-width:0}
+.prio{display:flex;gap:6px}.prio label{flex:1;text-align:center;padding:9px;border-radius:10px;color:#fff;cursor:pointer;opacity:.4;font-size:14px}
+.prio label.on{opacity:1;outline:3px solid #0004}
+#st{font-size:13px;color:var(--mut)}
+.hist{font-size:13px;color:var(--mut);max-height:150px;overflow:auto;border-top:1px solid var(--bd);padding-top:6px}
+.hist div{margin-bottom:3px}
+.lbl{font-size:12px;color:var(--mut)}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ac);color:#fff;font-size:32px;border:0;box-shadow:0 4px 14px #0005;padding:0;z-index:6}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:12px;display:none;z-index:30;max-width:90vw;font-size:14px;gap:10px;align-items:center}
+#toast.show{display:flex;animation:in .2s}
+#toast button{background:none;color:#8b84ff;border:0;padding:0 4px;font-weight:700}
+.bar2{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin:2px 0 6px}.bar2 i{display:block;height:100%}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px}
+@media(max-width:759px){.lists{grid-template-columns:1fr}.list{display:none}.list.active{display:block}.tabs{display:flex}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header>
+ <div class="top"><h1>🎁 Хотелки</h1><span id="sync">…</span>
+ <button id="bStats" title="Статистика">📊</button><button id="bCfg" title="Настройки">⚙️</button></div>
+ <div class="bar">
+  <input type="search" id="q" placeholder="Поиск">
+  <select id="fst"><option value="active">Актуальные</option><option value="target">🎯 Цена достигнута</option><option value="bought">Куплено</option><option value="all">Все</option></select>
+  <select id="fso"><option value="prio">По приоритету</option><option value="price">По цене</option><option value="date">Сначала новые</option><option value="gap">До цели</option></select>
+ </div>
+ <div class="chips" id="chips"></div>
+ <div class="tabs" id="tabs"></div>
+</header>
+<div id="alerts"></div>
+<main class="lists" id="lists"></main>
+<button class="fab" id="bAdd">+</button>
+<div id="toast"><span id="tmsg"></span><button id="tund">Отменить</button></div>
+
+<div class="modal" id="dlg"><div class="box">
+ <h3 id="dtitle">Новая хотелка</h3>
+ <select id="owner"></select>
+ <div class="two"><input id="url" placeholder="Ссылка на товар" inputmode="url"><button id="bFetch" style="flex:0 0 auto">Подтянуть</button></div>
+ <div id="st"></div>
+ <input id="title" placeholder="Предмет / название">
+ <div class="two"><input id="price" placeholder="Цена сейчас" inputmode="decimal"><input id="target" placeholder="Хочу за (цель)" inputmode="decimal"></div>
+ <div class="two"><input id="cur" placeholder="Валюта (€, $, ₽)"><input id="shop" placeholder="Где купить"></div>
+ <input id="img" placeholder="Ссылка на фото">
+ <div class="prio" id="prio">
+  <label style="background:#e53935" data-v="red">Не очень</label>
+  <label style="background:#fb8c00" data-v="orange">Средне</label>
+  <label style="background:#2e9e4f" data-v="green">Очень!</label>
+ </div>
+ <textarea id="why" rows="2" placeholder="Почему хочется / заметка"></textarea>
+ <div class="two"><button id="bSave" style="background:var(--ac);color:#fff;border-color:var(--ac)">Сохранить</button><button id="bCancel">Закрыть</button></div>
+ <div id="histw" style="display:none"><div class="lbl">История изменений</div><div class="hist" id="hist"></div></div>
+</div></div>
+
+<div class="modal" id="cfgm"><div class="box">
+ <h3>Настройки</h3>
+ <div class="lbl">Кто я на этом устройстве</div>
+ <select id="who"></select>
+ <div class="two"><input id="nameA" placeholder="Название 1-го списка"><input id="nameB" placeholder="Название 2-го списка"></div>
+ <div class="lbl">Синхронизация через GitHub, как в учёте расходов (можно тот же репозиторий и токен). Вводится вручную на каждом устройстве.</div>
+ <input id="go" placeholder="Логин GitHub" autocapitalize="off" autocorrect="off">
+ <input id="gr" placeholder="Приватный репозиторий" autocapitalize="off" autocorrect="off">
+ <input id="gt" type="password" placeholder="Токен github_pat_...">
+ <input id="gp" placeholder="Файл данных (hotelki.json)" autocapitalize="off">
+ <div class="two"><button id="bExp">⬇ Экспорт JSON</button><button id="bImp">⬆ Импорт JSON</button></div>
+ <input type="file" id="file" accept="application/json,.json" style="display:none">
+ <div class="two"><button id="bChk">Проверить цены</button><button id="bNtf">Уведомления</button></div>
+ <div class="two"><button id="bCfgSave" style="background:var(--ac);color:#fff;border-color:var(--ac)">Сохранить</button><button id="bCfgClose">Закрыть</button></div>
+</div></div>
+
+<div class="modal" id="stm"><div class="box"><h3>Статистика</h3><div id="stbody"></div><button id="bStClose">Закрыть</button></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
+const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const S={
+ cfg:Object.assign({owner:"",repo:"",token:"",path:"hotelki.json",nameA:"Мои",nameB:"МОСИ",who:"a"},L("h_cfg",{})),
+ items:L("h_items",{}),chk:L("h_chk",{}),
+ ui:{tab:null,q:"",prio:"all",st:"active",so:"prio"},loaded:false,flushing:false,pulling:false
+};
+S.ui.tab=S.cfg.who;
+const ORD={green:0,orange:1,red:2};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>/^https?:\/\//i.test(u||"")?u:"";
+const nm=o=>o=="a"?S.cfg.nameA:S.cfg.nameB;
+const me=()=>nm(S.cfg.who);
+const persist=()=>W("h_items",S.items);
+const setSync=t=>$("#sync").textContent=t;
+const num=v=>{if(v===""||v==null)return null;const n=parseFloat(String(v).replace(/\s/g,"").replace(",","."));return isFinite(n)?n:null};
+const fmt=(p,c)=>p==null?"":p.toLocaleString("ru-RU",{maximumFractionDigits:2})+(c?" "+c:"");
+const rtf=new Intl.RelativeTimeFormat("ru",{numeric:"auto"});
+function ago(t){const s=(t-Date.now())/1000,a=Math.abs(s);
+ if(a<60)return "только что";if(a<3600)return rtf.format(Math.round(s/60),"minute");
+ if(a<86400)return rtf.format(Math.round(s/3600),"hour");return rtf.format(Math.round(s/86400),"day")}
+
+let toastT,undoFn=null;
+function toast(msg,undo){$("#tmsg").textContent=msg;undoFn=undo||null;$("#tund").style.display=undo?"":"none";
+ $("#toast").classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").classList.remove("show"),undo?6000:3500)}
+$("#tund").onclick=()=>{if(undoFn)undoFn();$("#toast").classList.remove("show")};
+
+/* ---------- sync: GitHub Contents API, тот же принцип, что в учёте расходов ---------- */
+const live=()=>Object.values(S.items).filter(i=>i&&!i.x);
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,""))));
+const ghOn=()=>!!(S.cfg.token&&S.cfg.owner&&S.cfg.repo);
+let busy=false,again=false,timer;
+function save(it){it.u=Date.now();S.items[it.id]=it;persist();render();queueSync()}
+function drop(id){const it=S.items[id];if(!it)return;it.x=1;it.u=Date.now();persist();render();queueSync()}
+function queueSync(){if(!ghOn())return;clearTimeout(timer);timer=setTimeout(doSync,1200)}
+function merge(rem){let ch=false;
+ for(const r of rem||[]){if(!r||!r.id)continue;const l=S.items[r.id];
+  if(!l||(r.u||0)>(l.u||0)){
+   if(S.loaded&&!r.x){
+    if(!l&&r.by&&r.by!==S.cfg.who)toast(nm(r.by)+" добавил(а): "+r.title);
+    else if(l&&!l.x&&!!r.bought!==!!l.bought&&r.by2&&r.by2!==S.cfg.who)toast(nm(r.by2)+(r.bought?" купил(а): ":" вернул(а): ")+r.title)}
+   S.items[r.id]=r;ch=true}}
+ return ch}
+async function doSync(){
+ if(!ghOn())return;if(busy){again=true;return}busy=true;setSync("⏳");
+ const u=`https://api.github.com/repos/${S.cfg.owner}/${S.cfg.repo}/contents/${S.cfg.path||"hotelki.json"}`,
+ H={Authorization:"Bearer "+S.cfg.token,Accept:"application/vnd.github+json"};
+ let changed=false;
+ try{for(let t=0;t<3;t++){
+  const g=await fetch(u+"?t="+Date.now(),{headers:H,cache:"no-store"});let sha,rm={};
+  if(g.status==200){const j=await g.json();sha=j.sha;
+   try{const d=JSON.parse(b64d(j.content));(d.items||[]).forEach(r=>rm[r.id]=r);if(merge(d.items))changed=true}catch(e){}}
+  else if(g.status!=404)throw new Error(g.status==401?"Неверный токен (401)":g.status==403?"Нет доступа (403)":"Ошибка "+g.status);
+  S.loaded=true;persist();
+  const need=Object.values(S.items).some(i=>!rm[i.id]||(rm[i.id].u||0)<(i.u||0));
+  if(!need){S.err="";setSync("✓ синхр.");break}
+  const body={message:"sync "+new Date().toISOString(),content:b64e(JSON.stringify({items:Object.values(S.items)})),...(sha?{sha}:{})};
+  const p=await fetch(u,{method:"PUT",headers:H,body:JSON.stringify(body)});
+  if(p.ok){S.err="";setSync("✓ синхр. "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}));break}
+  if(p.status==409||p.status==422)continue;
+  throw new Error(p.status==404?"Репозиторий не найден (проверь логин/название/токен)":"Ошибка записи "+p.status)}
+ }catch(e){S.err=e.message=="Failed to fetch"?"Нет интернета":e.message;setSync("⚠ "+S.err)}
+ busy=false;if(changed)render();if(again){again=false;doSync()}}
+setInterval(doSync,20000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){doSync();checkPrices()}});
+window.addEventListener("online",doSync);
+
+/* ---------- price parsing / metadata ---------- */
+function parsePrice(s,curHint){
+ if(s==null)return null;if(typeof s=="number")return{n:s,cur:curHint||""};
+ s=String(s);const m=s.match(/\d[\d\s\u00a0.,]*/);if(!m)return null;
+ let t=m[0].replace(/[\s\u00a0]/g,"").replace(/[.,]+$/,"");
+ const lc=t.lastIndexOf(","),ld=t.lastIndexOf(".");
+ if(lc>=0&&ld>=0){const dec=lc>ld?",":".";const th=dec==","?".":",";t=t.split(th).join("").replace(dec,".")}
+ else if(lc>=0||ld>=0){const sep=lc>=0?",":".";const parts=t.split(sep);
+  if(parts.length>2||(parts.length==2&&parts[1].length==3&&parts[0].length<=3&&parts[0]!="0"))t=parts.join("");else t=parts.join(".")}
+ const n=parseFloat(t);if(!isFinite(n))return null;
+ let cur=curHint||"";
+ if(!cur){if(/€|eur/i.test(s))cur="€";else if(/\$|usd/i.test(s))cur="$";else if(/£|gbp/i.test(s))cur="£";else if(/₽|руб|rub/i.test(s))cur="₽";else if(/zł|pln/i.test(s))cur="zł"}
+ return{n,cur}}
+const CUR={EUR:"€",USD:"$",GBP:"£",RUB:"₽",PLN:"zł"};
+function ldPrice(o){
+ if(!o||typeof o!="object")return null;
+ if(Array.isArray(o)){for(const x of o){const r=ldPrice(x);if(r)return r}return null}
+ if(o["@graph"]){const r=ldPrice(o["@graph"]);if(r)return r}
+ if(o.offers){const of=Array.isArray(o.offers)?o.offers:[o.offers];
+  for(const f of of){const p=f.price??f.lowPrice??(f.priceSpecification&&(Array.isArray(f.priceSpecification)?f.priceSpecification[0]:f.priceSpecification).price);
+   if(p!=null)return{p,cur:f.priceCurrency}}}
+ return null}
+async function fetchMeta(u){
+ const out={};
+ const [h,m]=await Promise.allSettled([
+  fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)).then(r=>r.text()),
+  fetch("https://api.microlink.io/?url="+encodeURIComponent(u)).then(r=>r.json())]);
+ if(h.status=="fulfilled"){try{
+  const d=new DOMParser().parseFromString(h.value,"text/html");
+  const mt=n=>(d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"],meta[itemprop="'+n+'"]')||{}).content;
+  out.title=mt("og:title")||(d.title||"").trim();
+  out.img=mt("og:image")||mt("twitter:image");
+  out.shop=mt("og:site_name");
+  let p=mt("product:price:amount")||mt("og:price:amount")||mt("price"),c=mt("product:price:currency")||mt("og:price:currency")||mt("priceCurrency");
+  if(p==null){for(const s of d.querySelectorAll('script[type="application/ld+json"]')){try{const r=ldPrice(JSON.parse(s.textContent));if(r){p=r.p;c=c||r.cur;break}}catch{}}}
+  if(p!=null){const pp=parsePrice(p);if(pp){out.price=pp.n;out.cur=CUR[c]||c||pp.cur}}
+ }catch{}}
+ if(m.status=="fulfilled"&&m.value.data){const d=m.value.data;
+  out.title=out.title||d.title;out.img=out.img||(d.image&&d.image.url);out.shop=out.shop||d.publisher;
+  if(out.price==null&&d.price){const pp=parsePrice(d.price.amount??d.price);if(pp){out.price=pp.n;out.cur=d.price.currency?(CUR[d.price.currency]||d.price.currency):pp.cur}}}
+ if(out.img){try{out.img=new URL(out.img,u).href}catch{}}
+ if(!out.shop){try{out.shop=new URL(u).hostname.replace(/^www\./,"")}catch{}}
+ return out}
+
+/* ---------- business logic ---------- */
+const reached=i=>!i.bought&&i.p!=null&&i.t!=null&&i.p<=i.t;
+function lastDelta(i){const h=i.ph||[];if(h.length<2)return null;const a=h[h.length-2].p,b=h[h.length-1].p;return a?(b-a)/a*100:null}
+function setPrice(i,p,cur,src){
+ if(p==null||p===i.p)return false;
+ const old=i.p;i.ph=(i.ph||[]);i.ph.push({t:Date.now(),p});if(i.ph.length>60)i.ph.shift();
+ i.p=p;if(cur)i.c=cur;
+ hist(i,old==null?"Цена: "+fmt(p,i.c):"Цена "+fmt(old,i.c)+" → "+fmt(p,i.c)+(src?" ("+src+")":""),src);return true}
+function hist(i,txt,auto){i.h=i.h||[];i.h.push({t:Date.now(),by:auto?"auto":S.cfg.who,x:txt});if(i.h.length>80)i.h.shift()}
+let checking=false;
+async function checkPrices(force){
+ if(checking)return;checking=true;let n=0,hit=[];
+ for(const i of live()){
+  if(!i.url||i.bought)continue;
+  if(!force&&Date.now()-(S.chk[i.id]||0)<6*3600e3)continue;
+  S.chk[i.id]=Date.now();
+  try{const m=await fetchMeta(i.url);
+   if(m.price!=null){const was=reached(i);const it=JSON.parse(JSON.stringify(S.items[i.id]));
+    if(setPrice(it,m.price,m.cur,"авто")){save(it);n++;flashId=it.id;if(!was&&reached(it))hit.push(it)}}
+  }catch{}
+ }
+ W("h_chk",S.chk);checking=false;
+ hit.forEach(notifyHit);
+ if(force)toast(n?"Цены обновлены: "+n:"Изменений цен нет")}
+async function notifyHit(it){
+ const body=it.title+": "+fmt(it.p,it.c)+" (цель "+fmt(it.t,it.c)+")";toast("🎯 "+body);
+ if("Notification" in window&&Notification.permission=="granted"){
+  try{const reg=await navigator.serviceWorker.getRegistration();
+   if(reg)reg.showNotification("Цена достигнута",{body,icon:"icon-192.png"});else new Notification("Цена достигнута",{body})}catch{}}}
+let flashId=null;
+
+/* ---------- render ---------- */
+function visible(o){
+ const q=S.ui.q.trim().toLowerCase();
+ let a=live().filter(i=>i&&i.o==o);
+ if(q)a=a.filter(i=>((i.title||"")+" "+(i.s||"")+" "+(i.w||"")).toLowerCase().includes(q));
+ if(S.ui.prio!="all")a=a.filter(i=>i.pr==S.ui.prio);
+ const st=S.ui.st;
+ if(st=="active")a=a.filter(i=>!i.bought);else if(st=="bought")a=a.filter(i=>i.bought);else if(st=="target")a=a.filter(reached);
+ const so=S.ui.so,gap=i=>i.p!=null&&i.t!=null?i.p-i.t:1e12;
+ a.sort((x,y)=>(x.bought?1:0)-(y.bought?1:0)||(so=="price"?(x.p??1e12)-(y.p??1e12):so=="date"?y.id-x.id:so=="gap"?gap(x)-gap(y):0)||ORD[x.pr]-ORD[y.pr]||y.id-x.id);
+ return a}
+function card(i){
+ const d=lastDelta(i);
+ const dl=d==null||Math.abs(d)<.01?"":d<0?`<span class="down">▼ ${Math.abs(d).toFixed(0)}%</span>`:`<span class="up">▲ ${d.toFixed(0)}%</span>`;
+ let tg="";
+ if(i.t!=null){tg=reached(i)?`<span class="tg hit">🎯 Цель ${esc(fmt(i.t,i.c))} достигнута</span>`:`<span class="tg">цель ${esc(fmt(i.t,i.c))}${i.p!=null?" · ещё −"+esc(fmt(Math.max(0,i.p-i.t),i.c)):""}</span>`}
+ return `<div class="card ${i.pr}${i.bought?" bought":""}${flashId==i.id?" flash":""}" data-id="${i.id}">
+ <div class="hint hl">✓ куплено</div><div class="hint hr" style="right:0">🗑</div>
+ ${safe(i.img)?`<img src="${esc(i.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+ <div class="in"><div class="t" data-act="edit">${esc(i.title)}</div>
+ <div class="pr">${i.p!=null?`<b>${esc(fmt(i.p,i.c))}</b>`:'<span class="tg">цена не указана</span>'}${dl}</div>
+ ${tg?`<div>${tg}</div>`:""}
+ <div class="sh">${safe(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.s||"Ссылка")}</a>`:esc(i.s||"")}</div>
+ ${i.w?`<div class="note">${esc(i.w)}</div>`:""}
+ <div class="acts"><label><input type="checkbox" data-act="buy" ${i.bought?"checked":""}> куплено</label><span class="sp"></span>
+ <button data-act="edit">✏️</button></div></div></div>`}
+function render(){
+ const A=S.cfg.who,B=A=="a"?"b":"a",order=[A,B];
+ $("#tabs").innerHTML=order.map(o=>`<button data-tab="${o}" class="${S.ui.tab==o?"on":""}">${esc(nm(o))} (${live().filter(i=>i.o==o&&!i.bought).length})</button>`).join("");
+ $("#lists").innerHTML=order.map(o=>{const a=visible(o);
+  return `<section class="list ${S.ui.tab==o?"active":""}"><h2>${esc(nm(o))}<small>${a.length}</small></h2>${a.map(card).join("")||'<div class="empty">Пусто</div>'}</section>`}).join("");
+ const chips=[["all","Все"],["green","🟢 Очень"],["orange","🟠 Средне"],["red","🔴 Не очень"]];
+ $("#chips").innerHTML=chips.map(c=>`<button class="chip ${S.ui.prio==c[0]?"on":""}" data-prio="${c[0]}">${c[1]}</button>`).join("");
+ const hits=live().filter(reached);
+ $("#alerts").innerHTML=hits.map(i=>`<div class="alert" data-id="${i.id}">🎯 ${esc(nm(i.o))}: ${esc(i.title)} — ${esc(fmt(i.p,i.c))} (цель ${esc(fmt(i.t,i.c))})</div>`).join("");
+ flashId=null;bindSwipe()}
+document.addEventListener("click",e=>{
+ const tb=e.target.closest("[data-tab]");if(tb){S.ui.tab=tb.dataset.tab;render();return}
+ const pc=e.target.closest("[data-prio]");if(pc){S.ui.prio=pc.dataset.prio;render();return}
+ const al=e.target.closest(".alert");if(al){openDlg(S.items[al.dataset.id]);return}
+ const a=e.target.closest("[data-act]");if(!a)return;
+ const id=a.closest(".card").dataset.id;
+ if(a.dataset.act=="edit")openDlg(S.items[id]);
+ if(a.dataset.act=="buy")toggleBought(id)});
+function toggleBought(id){const it=JSON.parse(JSON.stringify(S.items[id]));it.bought=!it.bought;it.by2=S.cfg.who;
+ hist(it,it.bought?"Куплено":"Возвращено в желаемое");save(it)}
+$("#q").oninput=e=>{S.ui.q=e.target.value;render()};
+$("#fst").onchange=e=>{S.ui.st=e.target.value;render()};
+$("#fso").onchange=e=>{S.ui.so=e.target.value;render()};
+
+/* ---------- swipe ---------- */
+function bindSwipe(){
+ document.querySelectorAll(".card").forEach(c=>{
+  let x0=null,y0=0,dx=0,drag=false;
+  const hl=c.querySelector(".hl"),hr=c.querySelector(".hr");
+  c.onpointerdown=e=>{if(e.target.closest("a,input,button"))return;x0=e.clientX;y0=e.clientY;dx=0;drag=false};
+  c.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;
+   if(!drag&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-y0)*1.5){drag=true;try{c.setPointerCapture(e.pointerId)}catch{}}
+   if(drag){c.style.transition="none";c.style.transform=`translateX(${dx}px)`;
+    hl.style.opacity=dx>0?Math.min(1,dx/90):0;hr.style.opacity=dx<0?Math.min(1,-dx/90):0;hr.style.left="auto"}};
+  const end=()=>{if(x0==null)return;const id=c.dataset.id,d=dx,was=drag;x0=null;drag=false;
+   c.style.transition="transform .2s";c.style.transform="";hl.style.opacity=hr.style.opacity=0;
+   if(!was)return;
+   if(d>90)toggleBought(id);
+   else if(d<-90){const it=S.items[id];drop(id);toast("Удалено: "+it.title,()=>{const r=S.items[id];delete r.x;save(r)})}};
+  c.onpointerup=end;c.onpointercancel=end})}
+
+/* ---------- dialog ---------- */
+let editId=null,prio="green";
+function setPrio(v){prio=v;document.querySelectorAll("#prio label").forEach(l=>l.classList.toggle("on",l.dataset.v==v))}
+document.querySelectorAll("#prio label").forEach(l=>l.onclick=()=>setPrio(l.dataset.v));
+function openDlg(it){
+ editId=it?it.id:null;
+ $("#owner").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
+ $("#owner").value=it?it.o:S.ui.tab;
+ $("#dtitle").textContent=it?"Карточка":"Новая хотелка";
+ $("#url").value=it?.url||"";$("#title").value=it?.title||"";$("#price").value=it?.p??"";$("#target").value=it?.t??"";
+ $("#cur").value=it?.c||"€";$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
+ setPrio(it?it.pr:"green");$("#st").textContent="";
+ const h=it?[...(it.h||[])].reverse():[];
+ $("#histw").style.display=h.length?"":"none";
+ $("#hist").innerHTML=h.map(x=>`<div>${esc(ago(x.t))} · ${esc(x.by=="auto"?"авто":nm(x.by))}: ${esc(x.x)}</div>`).join("");
+ $("#dlg").classList.add("show")}
+const closeDlg=()=>$("#dlg").classList.remove("show");
+$("#bAdd").onclick=()=>openDlg();$("#bCancel").onclick=closeDlg;
+$("#dlg").onclick=e=>{if(e.target.id=="dlg")closeDlg()};
+async function autofill(){
+ const u=$("#url").value.trim();if(!safe(u)){$("#st").textContent="Нужна ссылка http(s)://";return}
+ $("#st").textContent="Загружаю данные…";
+ try{const m=await fetchMeta(u);
+  if(m.title&&!$("#title").value)$("#title").value=m.title.slice(0,160);
+  if(m.img&&!$("#img").value)$("#img").value=m.img;
+  if(m.shop&&!$("#shop").value)$("#shop").value=m.shop;
+  if(m.price!=null&&!$("#price").value){$("#price").value=m.price;if(m.cur)$("#cur").value=m.cur}
+  $("#st").textContent=m.price!=null?"Готово":"Фото/название подтянуты, цену введи вручную"
+ }catch{$("#st").textContent="Не удалось — заполни вручную"}}
+$("#bFetch").onclick=autofill;
+$("#url").addEventListener("change",()=>{if(!$("#title").value)autofill()});
+$("#bSave").onclick=()=>{
+ const url=$("#url").value.trim(),title=$("#title").value.trim();
+ if(!title&&!url){$("#st").textContent="Нужно название или ссылка";return}
+ const old=editId?S.items[editId]:null;
+ const it=old?JSON.parse(JSON.stringify(old)):{id:Date.now(),by:S.cfg.who,bought:false,ph:[],h:[]};
+ const nw={o:$("#owner").value,url,title:title||url,t:num($("#target").value),c:$("#cur").value.trim(),s:$("#shop").value.trim(),img:$("#img").value.trim(),pr:prio,w:$("#why").value.trim()};
+ const np=num($("#price").value);
+ if(!old){Object.assign(it,nw);it.p=null;hist(it,"Добавлено");if(np!=null)setPrice(it,np,nw.c)}
+ else{
+  const lab={o:"список",title:"название",t:"цель",s:"магазин",pr:"приоритет",w:"заметка",url:"ссылка",img:"фото"};
+  for(const k in lab){if((old[k]??"")!==(nw[k]??"")){hist(it,lab[k]+(k=="o"?": "+nm(nw.o):k=="t"?": "+fmt(nw.t,nw.c):k=="pr"?": "+nw.pr:"")+" изменено")}}
+  Object.assign(it,nw);it.by2=S.cfg.who;
+  if(np!==old.p){if(np==null){it.p=null}else setPrice(it,np,nw.c)}
+ }
+ save(it);closeDlg();
+ if(!old&&it.url)setTimeout(()=>{S.chk[it.id]=0},0)};
+
+/* ---------- settings / backup ---------- */
+$("#bCfg").onclick=()=>{
+ $("#who").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
+ $("#who").value=S.cfg.who;$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
+ $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#cfgm").classList.add("show")};
+$("#bCfgClose").onclick=()=>$("#cfgm").classList.remove("show");
+$("#bCfgSave").onclick=()=>{
+ S.cfg={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim(),path:$("#gp").value.trim()||"hotelki.json",
+  nameA:$("#nameA").value.trim()||"Мои",nameB:$("#nameB").value.trim()||"МОСИ",who:$("#who").value};
+ W("h_cfg",S.cfg);S.ui.tab=S.cfg.who;$("#cfgm").classList.remove("show");render();doSync()};
+$("#bExp").onclick=()=>{
+ const data={app:"hotelki",v:1,exported:new Date().toISOString(),names:{a:S.cfg.nameA,b:S.cfg.nameB},items:live()};
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ a.download="hotelki-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$("#bImp").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.items;
+  if(!Array.isArray(arr))throw 0;
+  const ok=arr.filter(it=>it&&it.id&&it.title&&/^[ab]$/.test(it.o)).map(it=>({...it,u:it.u||Date.now()}));
+  merge(ok);persist();render();queueSync();toast("Импортировано: "+ok.length)
+ }catch{toast("Файл не подходит")}
+ e.target.value=""};
+$("#bChk").onclick=()=>{$("#cfgm").classList.remove("show");checkPrices(true)};
+$("#bNtf").onclick=async()=>{
+ if(!("Notification" in window)){toast("Уведомления не поддерживаются (на iPhone — только из установленного PWA)");return}
+ const r=await Notification.requestPermission();toast(r=="granted"?"Уведомления включены":"Уведомления отключены")};
+
+/* ---------- stats ---------- */
+$("#bStats").onclick=()=>{
+ const all=live();
+ const blk=o=>{const a=all.filter(i=>i.o==o),act=a.filter(i=>!i.bought),b=a.filter(i=>i.bought);
+  const sum=l=>l.reduce((s,i)=>s+(i.p||0),0);
+  const sav=act.reduce((s,i)=>{const f=(i.ph||[])[0];return s+(f&&i.p!=null&&f.p>i.p?f.p-i.p:0)},0);
+  const gap=act.filter(i=>i.p!=null&&i.t!=null&&i.p>i.t).reduce((s,i)=>s+i.p-i.t,0);
+  const pc=p=>act.filter(i=>i.pr==p).length,tot=act.length||1;
+  const bar=(p,c)=>`<div class="bar2"><i style="width:${pc(p)/tot*100}%;background:${c}"></i></div>`;
+  return `<h4 style="margin:10px 0 4px">${esc(nm(o))}</h4><div class="stat">
+  <span>Актуальных</span><b>${act.length}</b><span>Куплено</span><b>${b.length}</b>
+  <span>Сумма актуальных</span><b>${esc(fmt(sum(act)))}</b><span>Потрачено на купленное</span><b>${esc(fmt(sum(b)))}</b>
+  <span>Цель достигнута</span><b>${act.filter(reached).length}</b><span>Падение цен с момента добавления</span><b>${esc(fmt(sav))}</b>
+  <span>До всех целей ещё</span><b>${esc(fmt(gap))}</b></div>
+  <div class="lbl" style="margin-top:6px">🟢 ${pc("green")} · 🟠 ${pc("orange")} · 🔴 ${pc("red")}</div>
+  ${bar("green","var(--g)")}${bar("orange","var(--o)")}${bar("red","var(--r)")}`};
+ $("#stbody").innerHTML=blk("a")+blk("b");$("#stm").classList.add("show")};
+$("#bStClose").onclick=()=>$("#stm").classList.remove("show");
+["stm","cfgm"].forEach(id=>$("#"+id).onclick=e=>{if(e.target.id==id)e.target.classList.remove("show")});
+
+/* ---------- init ---------- */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();if(ghOn())doSync();else setSync("локально");
+setTimeout(()=>checkPrices(),4000);setInterval(()=>checkPrices(),30*60e3);
+if(!ghOn())setTimeout(()=>$("#bCfg").click(),300);
+</script></body></html>
