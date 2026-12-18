@@ -158,7 +158,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.4.1";
+const APP_VERSION="1.4.2";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -238,9 +238,10 @@ function parsePrice(s,curHint){
   if(parts.length>2||(parts.length==2&&parts[1].length==3&&parts[0].length<=3&&parts[0]!="0"))t=parts.join("");else t=parts.join(".")}
  const n=parseFloat(t);if(!isFinite(n))return null;
  let cur=curHint||"";
- if(!cur){if(/€|eur/i.test(s))cur="€";else if(/\$|usd/i.test(s))cur="$";else if(/£|gbp/i.test(s))cur="£";else if(/₽|руб|rub/i.test(s))cur="₽";else if(/zł|pln/i.test(s))cur="zł"}
+ if(!cur){if(/€|eur/i.test(s))cur="€";else if(/\$|usd/i.test(s))cur="$";else if(/£|gbp/i.test(s))cur="£";else if(/₽|руб|rub/i.test(s))cur="₽";else if(/zł|pln/i.test(s))cur="zł";else if(/byn|бел\.?\s?руб|\bbr\b|\sр\./i.test(s))cur="BYN"}
  return{n,cur}}
-const CUR={EUR:"€",USD:"$",GBP:"£",RUB:"₽",PLN:"zł"};
+const CUR={BYN:"BYN",EUR:"€",USD:"$",GBP:"£",RUB:"₽",PLN:"zł"};
+function stripTitle(s){s=String(s||"").replace(/\s+/g," ").trim();const t=s.replace(/\s+(купить|заказать|цена|цены|отзывы|в интернет-магазине)(\s|$).*$/i,"").replace(/\s+[-–—|]\s+(интернет|цены?|отзывы|официальн|магазин|купить).*$/i,"");return t.length>=4?t:s}
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
 function ldNodes(o,out){
  out=out||[];if(!o||typeof o!="object")return out;
@@ -261,7 +262,10 @@ function parseHTML(html,u){
  const prods=[];
  d.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{ldNodes(JSON.parse(s.textContent),prods)}catch(e){}});
  const P=prods[0];
- out.title=clean((P&&P.name)||mt("og:title")||mt("twitter:title")||(d.querySelector("h1")||{}).textContent||d.title);
+ const h1=clean((d.querySelector("h1")||{}).textContent);
+ let raw=clean((P&&P.name)||mt("og:title")||mt("twitter:title")||d.title);
+ if(!(P&&P.name)){if(h1&&h1.length>3&&(!raw||raw.toLowerCase().includes(h1.toLowerCase())))raw=h1;else raw=stripTitle(raw)||h1}
+ out.title=raw;
  out.img=ldImg(P&&P.image)||mt("og:image")||mt("og:image:secure_url")||mt("twitter:image")||(d.querySelector('link[rel="image_src"]')||{}).href||null;
  out.shop=mt("og:site_name")||mt("application-name")||null;
  let pr=null,cur=null;
@@ -270,7 +274,16 @@ function parseHTML(html,u){
  cur=cur||mt("product:price:currency")||mt("og:price:currency")||mt("priceCurrency");
  if(pr==null){const e=d.querySelector('[itemprop="price"]');if(e)pr=e.getAttribute("content")||e.textContent}
  if(pr==null){const m=html.match(/"price(?:Amount)?"\s*:\s*"?(\d[\d.,]*)"?/i)||html.match(/data-price="(\d[\d.,]*)"/i);if(m)pr=m[1]}
+ if(pr==null){for(const e of d.querySelectorAll('[class*="price"],[class*="Price"]')){const t=clean(e.textContent);
+   if(t.length<=24&&/^\D{0,3}\d[\d\s.,]*\D{0,8}$/.test(t)&&!/old|prev|was|cross|credit|rassr|installment/i.test(String(e.className))){pr=t;break}}}
  if(pr!=null){const pp=parsePrice(pr);if(pp&&pp.n>0){out.price=pp.n;out.cur=CUR[cur]||cur||pp.cur}}
+ if(out.img&&/logo|no[-_]?image|placeholder|default/i.test(out.img))out.img=null;
+ if(!out.img){
+  const cand=[...d.querySelectorAll("img")].map(i=>({s:i.getAttribute("data-src")||i.getAttribute("data-original")||i.getAttribute("data-lazy")||i.getAttribute("src")||"",a:(i.getAttribute("alt")||"").toLowerCase()}))
+   .filter(x=>x.s&&!/logo|icon|sprite|banner|\.svg|pixel|avatar|data:/i.test(x.s));
+  const tl=(out.title||"").toLowerCase();
+  const pick=cand.find(x=>x.a&&tl&&(tl.includes(x.a)||x.a.includes(tl.slice(0,20))))||cand.find(x=>/iblock|upload|resize_cache|catalog|product|images?\//i.test(x.s));
+  if(pick)out.img=pick.s}
  return out}
 function withTimeout(url,ms,opt){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeout(t))}
 async function readText(r){
@@ -309,7 +322,7 @@ async function wbMeta(nm,u){
  return out}
 async function jinaMeta(u){
  const r=await withTimeout("https://r.jina.ai/"+u,12000,{headers:{Accept:"application/json"}});
- const d=((await r.json())||{}).data||{};const out={title:clean(d.title)};
+ const d=((await r.json())||{}).data||{};const out={title:stripTitle(d.title)};
  const im=(d.content||"").match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/);if(im)out.img=im[1];
  return out}
 async function fetchMeta(u){
@@ -321,9 +334,10 @@ async function fetchMeta(u){
   withTimeout("https://api.microlink.io/?url="+encodeURIComponent(u),10000).then(r=>r.json())]);
  if(h.status=="fulfilled"){try{out=parseHTML(h.value,u)}catch(e){}}
  if(m.status=="fulfilled"&&m.value&&m.value.data){const d=m.value.data;
-  out.title=out.title||clean(d.title);out.img=out.img||(d.image&&d.image.url);out.shop=out.shop||d.publisher;
+  out.title=out.title||stripTitle(d.title);out.img=out.img||(d.image&&d.image.url);out.shop=out.shop||d.publisher;
   if(out.price==null&&d.price){const pp=parsePrice(d.price.amount??d.price);if(pp){out.price=pp.n;out.cur=d.price.currency?(CUR[d.price.currency]||d.price.currency):pp.cur}}}
  if(!out.title||!out.img){try{const j=await jinaMeta(u);out.title=out.title||j.title;out.img=out.img||j.img}catch(e){}}
+ if(out.price!=null&&!out.cur){try{const tl=new URL(u).hostname.split('.').pop();out.cur={by:'BYN',ru:'₽',pl:'zł',ua:'₴',kz:'₸'}[tl]||'€'}catch(e){}}
  if(out.img){try{out.img=new URL(out.img,u).href}catch(e){}}
  if(!out.shop){try{out.shop=new URL(u).hostname.replace(/^www\./,"")}catch(e){}}
  return out}
