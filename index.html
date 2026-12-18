@@ -73,6 +73,7 @@ h1{font-size:32px;margin:0;font-weight:800;letter-spacing:-.5px;line-height:1.1}
 .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
 .lbl{font-size:13px;color:var(--sub);margin:0 4px 4px}
 .pillb{flex:none!important;background:var(--card);color:var(--ac);border-radius:14px;padding:0 14px;font-weight:600}
+#prev{display:none;width:100%;max-height:180px;object-fit:contain;border-radius:14px;background:var(--card)}
 #st{font-size:13px;color:var(--sub);margin:-4px 4px 0}
 .prio{display:flex;gap:8px}
 .prio label{flex:1;text-align:center;padding:12px 4px;border-radius:14px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
@@ -117,6 +118,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
  <div class="seg" id="ownseg"><button data-o="a" id="oa"></button><button data-o="b" id="ob"></button></div>
  <div class="two"><input id="url" placeholder="Вставь ссылку на товар" inputmode="url" autocapitalize="off"><button id="bFetch" class="pillb">Подтянуть</button></div>
  <div id="st"></div>
+ <img id="prev" alt="" onerror="this.style.display='none'">
  <input id="title" placeholder="Что хочется">
  <div class="two"><div><div class="lbl">Цена сейчас</div><input id="price" placeholder="500" inputmode="decimal"></div><div><div class="lbl">Хочу за</div><input id="target" placeholder="400" inputmode="decimal"></div></div>
  <div><div class="lbl">Насколько хочется</div>
@@ -140,6 +142,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
  <input id="gr" placeholder="Приватный репозиторий с данными" autocapitalize="off" autocorrect="off">
  <input id="gt" type="password" placeholder="Токен github_pat_...">
  <input id="gp" placeholder="Файл данных (hotelki.json)" autocapitalize="off">
+ <input id="gx" placeholder="Свой прокси для ссылок (необязательно)" inputmode="url" autocapitalize="off">
  <button class="btn" id="bCfgSave">Сохранить и синхронизировать</button>
  <div class="two"><button class="btn g" id="bExp">⬇ Экспорт JSON</button><button class="btn g" id="bImp">⬆ Импорт JSON</button></div>
  <input type="file" id="file" accept="application/json,.json" style="display:none">
@@ -154,7 +157,7 @@ const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const S={
- cfg:Object.assign({owner:"",repo:"",token:"",path:"hotelki.json",nameA:"Мои",nameB:"МОСИ",who:"a"},L("h_cfg",{})),
+ cfg:Object.assign({owner:"",repo:"",token:"",path:"hotelki.json",proxy:"",nameA:"Мои",nameB:"МОСИ",who:"a"},L("h_cfg",{})),
  items:L("h_items",{}),chk:L("h_chk",{}),
  ui:{tab:null,q:"",prio:"all",st:"active",so:"prio"},loaded:false,flushing:false,pulling:false
 };
@@ -232,34 +235,60 @@ function parsePrice(s,curHint){
  if(!cur){if(/€|eur/i.test(s))cur="€";else if(/\$|usd/i.test(s))cur="$";else if(/£|gbp/i.test(s))cur="£";else if(/₽|руб|rub/i.test(s))cur="₽";else if(/zł|pln/i.test(s))cur="zł"}
  return{n,cur}}
 const CUR={EUR:"€",USD:"$",GBP:"£",RUB:"₽",PLN:"zł"};
-function ldPrice(o){
- if(!o||typeof o!="object")return null;
- if(Array.isArray(o)){for(const x of o){const r=ldPrice(x);if(r)return r}return null}
- if(o["@graph"]){const r=ldPrice(o["@graph"]);if(r)return r}
- if(o.offers){const of=Array.isArray(o.offers)?o.offers:[o.offers];
-  for(const f of of){const p=f.price??f.lowPrice??(f.priceSpecification&&(Array.isArray(f.priceSpecification)?f.priceSpecification[0]:f.priceSpecification).price);
-   if(p!=null)return{p,cur:f.priceCurrency}}}
+const clean=s=>String(s||"").replace(/\s+/g," ").trim();
+function ldNodes(o,out){
+ out=out||[];if(!o||typeof o!="object")return out;
+ if(Array.isArray(o)){o.forEach(x=>ldNodes(x,out));return out}
+ const t=o["@type"];if(t&&[].concat(t).some(x=>/product/i.test(String(x))))out.push(o);
+ if(o["@graph"])ldNodes(o["@graph"],out);
+ return out}
+function ldImg(i){if(!i)return null;if(Array.isArray(i))return ldImg(i[0]);if(typeof i=="object")return i.url||i.contentUrl||null;return i}
+function ldPriceOf(p){
+ for(let f of [].concat(p.offers||[])){if(!f)continue;if(f.offers)f=[].concat(f.offers)[0]||f;
+  const ps=f.priceSpecification?[].concat(f.priceSpecification)[0]:null;
+  const v=f.price??f.lowPrice??(ps&&ps.price);
+  if(v!=null&&v!=="")return{p:v,cur:f.priceCurrency||(ps&&ps.priceCurrency)}}
  return null}
+function parseHTML(html,u){
+ const out={};const d=new DOMParser().parseFromString(html,"text/html");
+ const mt=n=>{const e=d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"],meta[itemprop="'+n+'"]');return e&&e.getAttribute("content")};
+ const prods=[];
+ d.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{ldNodes(JSON.parse(s.textContent),prods)}catch(e){}});
+ const P=prods[0];
+ out.title=clean((P&&P.name)||mt("og:title")||mt("twitter:title")||(d.querySelector("h1")||{}).textContent||d.title);
+ out.img=ldImg(P&&P.image)||mt("og:image")||mt("og:image:secure_url")||mt("twitter:image")||(d.querySelector('link[rel="image_src"]')||{}).href||null;
+ out.shop=mt("og:site_name")||mt("application-name")||null;
+ let pr=null,cur=null;
+ if(P){const r=ldPriceOf(P);if(r){pr=r.p;cur=r.cur}}
+ if(pr==null)pr=mt("product:price:amount")||mt("og:price:amount")||mt("price");
+ cur=cur||mt("product:price:currency")||mt("og:price:currency")||mt("priceCurrency");
+ if(pr==null){const e=d.querySelector('[itemprop="price"]');if(e)pr=e.getAttribute("content")||e.textContent}
+ if(pr==null){const m=html.match(/"price(?:Amount)?"\s*:\s*"?(\d[\d.,]*)"?/i)||html.match(/data-price="(\d[\d.,]*)"/i);if(m)pr=m[1]}
+ if(pr!=null){const pp=parsePrice(pr);if(pp&&pp.n>0){out.price=pp.n;out.cur=CUR[cur]||cur||pp.cur}}
+ return out}
+function withTimeout(url,ms,opt){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,Object.assign({},opt,{signal:c.signal})).finally(()=>clearTimeout(t))}
+function fetchHTML(u){
+ const e=encodeURIComponent(u),px=(S.cfg.proxy||"").trim(),list=[];
+ if(px)list.push(px+(px.includes("?")?"&":"?")+"url="+e);
+ list.push("https://api.allorigins.win/raw?url="+e,"https://proxy.cors.dev/"+u,"https://corsproxy.io/?url="+e);
+ return Promise.any(list.map(x=>withTimeout(x,9000).then(async r=>{
+  if(!r.ok)throw 0;const t=await r.text();if(t.length<300||!/<html|<head|<meta/i.test(t))throw 0;return t})))}
+async function jinaMeta(u){
+ const r=await withTimeout("https://r.jina.ai/"+u,12000,{headers:{Accept:"application/json"}});
+ const d=((await r.json())||{}).data||{};const out={title:clean(d.title)};
+ const im=(d.content||"").match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/);if(im)out.img=im[1];
+ return out}
 async function fetchMeta(u){
- const out={};
- const [h,m]=await Promise.allSettled([
-  fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)).then(r=>r.text()),
-  fetch("https://api.microlink.io/?url="+encodeURIComponent(u)).then(r=>r.json())]);
- if(h.status=="fulfilled"){try{
-  const d=new DOMParser().parseFromString(h.value,"text/html");
-  const mt=n=>(d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"],meta[itemprop="'+n+'"]')||{}).content;
-  out.title=mt("og:title")||(d.title||"").trim();
-  out.img=mt("og:image")||mt("twitter:image");
-  out.shop=mt("og:site_name");
-  let p=mt("product:price:amount")||mt("og:price:amount")||mt("price"),c=mt("product:price:currency")||mt("og:price:currency")||mt("priceCurrency");
-  if(p==null){for(const s of d.querySelectorAll('script[type="application/ld+json"]')){try{const r=ldPrice(JSON.parse(s.textContent));if(r){p=r.p;c=c||r.cur;break}}catch{}}}
-  if(p!=null){const pp=parsePrice(p);if(pp){out.price=pp.n;out.cur=CUR[c]||c||pp.cur}}
- }catch{}}
- if(m.status=="fulfilled"&&m.value.data){const d=m.value.data;
-  out.title=out.title||d.title;out.img=out.img||(d.image&&d.image.url);out.shop=out.shop||d.publisher;
+ let out={};
+ const [h,m]=await Promise.allSettled([fetchHTML(u),
+  withTimeout("https://api.microlink.io/?url="+encodeURIComponent(u),10000).then(r=>r.json())]);
+ if(h.status=="fulfilled"){try{out=parseHTML(h.value,u)}catch(e){}}
+ if(m.status=="fulfilled"&&m.value&&m.value.data){const d=m.value.data;
+  out.title=out.title||clean(d.title);out.img=out.img||(d.image&&d.image.url);out.shop=out.shop||d.publisher;
   if(out.price==null&&d.price){const pp=parsePrice(d.price.amount??d.price);if(pp){out.price=pp.n;out.cur=d.price.currency?(CUR[d.price.currency]||d.price.currency):pp.cur}}}
- if(out.img){try{out.img=new URL(out.img,u).href}catch{}}
- if(!out.shop){try{out.shop=new URL(u).hostname.replace(/^www\./,"")}catch{}}
+ if(!out.title||!out.img){try{const j=await jinaMeta(u);out.title=out.title||j.title;out.img=out.img||j.img}catch(e){}}
+ if(out.img){try{out.img=new URL(out.img,u).href}catch(e){}}
+ if(!out.shop){try{out.shop=new URL(u).hostname.replace(/^www\./,"")}catch(e){}}
  return out}
 
 /* ---------- business logic ---------- */
@@ -372,7 +401,7 @@ function openDlg(it){
  $("#dtitle").textContent=it?"Карточка":"Новая хотелка";$("#bDel").style.display=it?"":"none";
  $("#url").value=it?.url||"";$("#title").value=it?.title||"";$("#price").value=it?.p??"";$("#target").value=it?.t??"";
  $("#cur").value=it?.c||"€";$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
- setPrio(it?it.pr:"green");$("#st").textContent="";
+ setPrio(it?it.pr:"green");$("#st").textContent="";preview();
  document.querySelector("#dlg details").open=false;
  const h=it?[...(it.h||[])].reverse():[];
  $("#histw").style.display=h.length?"":"none";
@@ -383,18 +412,24 @@ const closeDlg=()=>$("#dlg").classList.remove("show");
 $("#bAdd").onclick=()=>openDlg();$("#bCancel").onclick=closeDlg;
 $("#dlg").onclick=e=>{if(e.target.id=="dlg")closeDlg()};
 $("#bDel").onclick=()=>{const it=S.items[editId];if(!it)return;closeDlg();drop(it.id);toast("Удалено: "+it.title,()=>{const r=S.items[it.id];delete r.x;save(r)})};
-async function autofill(){
+let afBusy=false;
+function preview(){const s=$("#img").value.trim(),p=$("#prev");if(safe(s)){p.src=s;p.style.display="block"}else p.style.display="none"}
+async function autofill(force){
  const u=$("#url").value.trim();if(!safe(u)){$("#st").textContent="Нужна ссылка http(s)://";return}
- $("#st").textContent="Загружаю данные…";
+ if(afBusy)return;afBusy=true;
+ $("#st").textContent="⏳ Загружаю название, цену и фото…";
  try{const m=await fetchMeta(u);
-  if(m.title&&!$("#title").value)$("#title").value=m.title.slice(0,160);
-  if(m.img&&!$("#img").value)$("#img").value=m.img;
-  if(m.shop&&!$("#shop").value)$("#shop").value=m.shop;
-  if(m.price!=null&&!$("#price").value){$("#price").value=m.price;if(m.cur)$("#cur").value=m.cur}
-  $("#st").textContent=m.price!=null?"Готово":"Фото/название подтянуты, цену введи вручную"
- }catch{$("#st").textContent="Не удалось — заполни вручную"}}
-$("#bFetch").onclick=autofill;
-$("#url").addEventListener("change",()=>{if(!$("#title").value)autofill()});
+  const set=(sel,v)=>{if(v!=null&&v!==""&&(force||!$(sel).value))$(sel).value=v};
+  set("#title",m.title&&m.title.slice(0,200));set("#img",m.img);set("#shop",m.shop);
+  if(m.price!=null){set("#price",m.price);if(m.cur)$("#cur").value=m.cur}
+  preview();
+  $("#st").textContent=[m.title?"✓ название":"✗ название",m.img?"✓ фото":"✗ фото",m.price!=null?"✓ цена":"✗ цену впиши вручную"].join("  ·  ")
+ }catch(e){$("#st").textContent="Не удалось загрузить — заполни вручную"}
+ afBusy=false}
+$("#bFetch").onclick=()=>autofill(true);
+$("#url").addEventListener("paste",()=>setTimeout(()=>autofill(false),80));
+$("#url").addEventListener("change",()=>{if(!$("#title").value)autofill(false)});
+$("#img").addEventListener("change",preview);
 $("#bSave").onclick=()=>{
  const url=$("#url").value.trim(),title=$("#title").value.trim();
  if(!title&&!url){$("#st").textContent="Нужно название или ссылка";return}
@@ -416,10 +451,10 @@ $("#bSave").onclick=()=>{
 $("#bCfg").onclick=()=>{
  $("#who").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
  $("#who").value=S.cfg.who;$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
- $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#cfgm").classList.add("show")};
+ $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#gx").value=S.cfg.proxy||"";$("#cfgm").classList.add("show")};
 $("#bCfgClose").onclick=()=>$("#cfgm").classList.remove("show");
 $("#bCfgSave").onclick=()=>{
- S.cfg={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim(),path:$("#gp").value.trim()||"hotelki.json",
+ S.cfg={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim(),path:$("#gp").value.trim()||"hotelki.json",proxy:$("#gx").value.trim(),
   nameA:$("#nameA").value.trim()||"Мои",nameB:$("#nameB").value.trim()||"МОСИ",who:$("#who").value};
  W("h_cfg",S.cfg);S.ui.tab=S.cfg.who;$("#cfgm").classList.remove("show");render();doSync()};
 $("#bExp").onclick=()=>{
