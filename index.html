@@ -87,6 +87,8 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
 .hist{font-size:13px;color:var(--sub);max-height:140px;overflow:auto}.hist div{margin-bottom:3px}
 .btn{width:100%;padding:15px;border-radius:16px;background:var(--ac);color:#fff;font-size:17px;font-weight:700}
 .btn.g{background:var(--card);color:var(--ac)}
+#upd .bn{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0a84ff22;border-color:var(--ac);cursor:default}
+#upd .bn button{background:var(--ac);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:11px 16px;border-radius:14px;display:none;z-index:30;max-width:90vw;font-size:14px;gap:12px;align-items:center}
 #toast.show{display:flex;animation:in .2s}
 #toast button{color:#64b5ff;font-weight:700;padding:0 4px}
@@ -107,6 +109,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
  </div>
  <div class="seg tabs" id="tabs"></div>
 </header>
+<div id="upd"></div>
 <div id="alerts"></div>
 <main class="lists" id="lists"></main>
 <button class="fab" id="bAdd">+</button>
@@ -147,12 +150,15 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
  <div class="two"><button class="btn g" id="bExp">⬇ Экспорт JSON</button><button class="btn g" id="bImp">⬆ Импорт JSON</button></div>
  <input type="file" id="file" accept="application/json,.json" style="display:none">
  <div class="two"><button class="btn g" id="bChk">Проверить цены</button><button class="btn g" id="bNtf">Уведомления</button></div>
+ <div class="lbl" id="verTxt"></div>
+ <button class="btn g" id="bUpd">Проверить обновления</button>
  <button class="btn g" id="bCfgClose">Закрыть</button>
 </div></div>
 
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
+const APP_VERSION="1.4.1";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -479,7 +485,7 @@ $("#bSave").onclick=()=>{
  if(!old&&it.url)setTimeout(()=>{S.chk[it.id]=0},0)};
 
 /* ---------- settings / backup ---------- */
-$("#bCfg").onclick=()=>{
+$("#bCfg").onclick=()=>{$("#verTxt").textContent="Версия приложения: "+APP_VERSION;
  $("#who").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
  $("#who").value=S.cfg.who;$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
  $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#gx").value=S.cfg.proxy||"";$("#cfgm").classList.add("show")};
@@ -526,9 +532,33 @@ $("#bStats").onclick=()=>{
 $("#bStClose").onclick=()=>$("#stm").classList.remove("show");
 ["stm","cfgm"].forEach(id=>$("#"+id).onclick=e=>{if(e.target.id==id)e.target.classList.remove("show")});
 
+
+/* ---------- обновление приложения ---------- */
+let newVer=null,lastChk=0;
+function showUpd(){$("#upd").innerHTML=newVer?`<div class="bn">⬆ Доступна новая версия ${esc(newVer)} (у тебя ${esc(APP_VERSION)})<button id="bDoUpd">Обновить</button></div>`:""}
+async function checkUpdate(manual){
+ lastChk=Date.now();
+ try{
+  const r=await fetch("index.html?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;
+  const m=(await r.text()).match(/APP_VERSION="(\d[\d.]*)"/);
+  if(m&&m[1]!==APP_VERSION){newVer=m[1];showUpd();if(manual)toast("Найдена версия "+m[1])}
+  else{newVer=null;showUpd();if(manual)toast("Установлена последняя версия "+APP_VERSION)}
+ }catch(e){if(manual)toast("Не удалось проверить обновления")}}
+async function applyUpdate(){
+ toast("Обновляю…");
+ try{await doSync()}catch(e){}
+ try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+  for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+ location.replace(location.pathname+"?v="+Date.now())}
+document.addEventListener("click",e=>{if(e.target.id=="bDoUpd")applyUpdate()});
+$("#bUpd").onclick=()=>checkUpdate(true);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastChk>5*60e3)checkUpdate()});
+setInterval(()=>checkUpdate(),30*60e3);
+setTimeout(()=>checkUpdate(),2500);
+
 /* ---------- init ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-render();if(ghOn())doSync();else setSync("локально");
+render();if(ghOn())doSync();else setSync("не настроена синхронизация · ⚙️");
 setTimeout(()=>checkPrices(),4000);setInterval(()=>checkPrices(),30*60e3);
-if(!ghOn())setTimeout(()=>$("#bCfg").click(),300);
+
 </script></body></html>
