@@ -140,6 +140,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
  <div class="fh"><button class="fx" id="bCancel">Отмена</button><b id="dtitle">Новая хотелка</b><button class="fx d" id="bDel">Удалить</button></div>
  <div><div class="lbl">Для кого</div><div class="seg" id="ownseg"><button data-o="a" id="oa"></button><button data-o="b" id="ob"></button></div></div>
  <div><div class="lbl">Ссылка на товар</div><div class="two"><input id="url" placeholder="Вставь ссылку — всё заполнится само" inputmode="url" autocapitalize="off"><button id="bFetch" class="pillb">Подтянуть</button></div></div>
+ <button class="btn g" id="bClip" style="padding:11px;font-size:14px">Вставить данные из Safari</button>
  <div id="st"></div>
  <img id="prev" alt="" onerror="this.style.display='none'">
  <div><div class="lbl">Название</div><input id="title" placeholder="Что хочется"></div>
@@ -182,7 +183,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody" style="display:grid;gap:12px"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.7.1";
+const APP_VERSION="1.8.0";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -551,8 +552,27 @@ async function autofill(force){
  $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ")+via+(m.note?". "+m.note:"")+(gerr&&!via?" · GitHub: "+gerr:"");
  }catch(e){$("#st").textContent="Не удалось получить данные магазина. Поля можно заполнить вручную."}
  finally{afBusy=false;$("#bFetch").disabled=false}}
+function parseShared(t){t=(t||"").trim();if(t.slice(0,8)!=="HOTELKI:")return null;try{const j=JSON.parse(t.slice(8));return j&&j.u?j:null}catch{return null}}
+function fillShared(j){
+ let u=j.u;try{u=cleanProductURL(j.u)}catch{}
+ $("#url").value=u;
+ const p=num(j.p),ok=p!=null&&p>0;
+ if(j.t)$("#title").value=String(j.t).trim();
+ if(ok){$("#price").value=p}
+ if(j.c)$("#cur").value=j.c;
+ if(j.i&&safe(j.i))$("#img").value=j.i;
+ if(j.s)$("#shop").value=j.s;
+ preview();
+ $("#st").textContent=[j.t?"Название получено":"Название не получено",j.i?"фото получено":"фото не получено",ok?"цена получена":"цена не получена"].join(" · ")+" · из Safari"}
 $("#bFetch").onclick=()=>autofill(true);
-$("#url").addEventListener("paste",()=>setTimeout(()=>autofill(false),80));
+$("#bClip").onclick=async()=>{
+ try{const j=parseShared(await navigator.clipboard.readText());
+  if(j)fillShared(j);else $("#st").textContent="В буфере нет данных. Открой товар в Safari и запусти команду «В Хотелки»"}
+ catch{$("#st").textContent="Нет доступа к буферу. Нажми в поле ссылки и выбери «Вставить»"}};
+$("#url").addEventListener("paste",e=>{
+ const j=parseShared(e.clipboardData&&e.clipboardData.getData("text"));
+ if(j){e.preventDefault();fillShared(j);return}
+ setTimeout(()=>autofill(false),80)});
 $("#url").addEventListener("change",()=>{if(!$("#title").value)autofill(false)});
 $("#img").addEventListener("change",preview);
 $("#bSave").onclick=()=>{
