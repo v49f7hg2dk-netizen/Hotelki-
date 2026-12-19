@@ -140,7 +140,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
  <div class="grab"></div><div class="fh"><b>Настройки</b></div>
  <div><div class="lbl">Кто я на этом телефоне</div><select id="who"></select></div>
  <div class="two"><input id="nameA" placeholder="Название 1-го списка"><input id="nameB" placeholder="Название 2-го списка"></div>
- <div class="lbl">Синхронизация через GitHub, как в учёте расходов. Вводится вручную на каждом устройстве.</div>
+ <div class="lbl">Синхронизация и получение данных товара через GitHub. Токену нужны права: Contents (Read and write) и Actions (Read and write) для репозитория данных. Вводится вручную на каждом устройстве.</div>
  <input id="go" placeholder="Логин GitHub" autocapitalize="off" autocorrect="off">
  <input id="gr" placeholder="Приватный репозиторий с данными" autocapitalize="off" autocorrect="off">
  <input id="gt" type="password" placeholder="Токен github_pat_...">
@@ -158,7 +158,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.4.3";
+const APP_VERSION="1.6.0";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -343,6 +343,30 @@ async function fetchMeta(u){
  if(!out.shop){try{out.shop=new URL(u).hostname.replace(/^www\./,"")}catch(e){}}
  return out}
 
+
+/* ---------- получение данных товара через GitHub Actions (workflow resolve.yml в приватном репозитории) ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function ghResolve(u,say){
+ const H={Authorization:"Bearer "+S.cfg.token,Accept:"application/vnd.github+json"},
+  base=`https://api.github.com/repos/${S.cfg.owner}/${S.cfg.repo}`,
+  id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ say("GitHub: запускаю получение данных…");
+ const d=await fetch(base+"/actions/workflows/resolve.yml/dispatches",{method:"POST",headers:H,body:JSON.stringify({ref:"main",inputs:{url:u,id}})});
+ if(d.status!==204){
+  throw new Error(d.status==404?"workflow resolve.yml не найден в репозитории или у токена нет права Actions (Read and write)":d.status==401?"неверный токен (401)":d.status==403?"у токена нет права Actions (403)":d.status==422?"GitHub отклонил запуск (422)":"ошибка запуска "+d.status)}
+ const t0=Date.now();
+ await sleep(8000);
+ while(Date.now()-t0<100000){
+  say("GitHub получает данные… "+Math.round((Date.now()-t0)/1000)+" с");
+  const g=await fetch(base+"/contents/resolved/"+id+".json?t="+Date.now(),{headers:H,cache:"no-store"});
+  if(g.status==200){
+   const j=JSON.parse(b64d((await g.json()).content));
+   if(!j.ok)throw new Error(j.error||"данные не получены");
+   return{title:j.title,img:j.img,price:j.price,cur:j.cur,shop:j.shop}}
+  if(g.status==401||g.status==403)throw new Error("нет доступа к результату ("+g.status+")");
+  await sleep(3000)}
+ throw new Error("GitHub не успел ответить за 100 секунд")}
+
 /* ---------- business logic ---------- */
 const reached=i=>!i.bought&&i.p!=null&&i.t!=null&&i.p<=i.t;
 function lastDelta(i){const h=i.ph||[];if(h.length<2)return null;const a=h[h.length-2].p,b=h[h.length-1].p;return a?(b-a)/a*100:null}
@@ -480,7 +504,11 @@ async function autofill(force){
  if(afBusy)return;afBusy=true;const original=$("#url").value.trim(),card=editId;
  $("#url").value=u;$("#bFetch").disabled=true;
  $("#st").textContent="Загружаю и проверяю данные…";
- try{const m=await fetchMeta(u);
+ try{
+ let m=null,via="",gerr="";
+ const isWB=/wildberries\.|(^|\.)wb\.ru/i.test(u);
+ if(ghOn()&&!isWB){try{m=await ghResolve(u,t=>{$("#st").textContent=t});via=" · через GitHub"}catch(e){gerr=e.message}}
+ if(!m){$("#st").textContent=(gerr?"GitHub: "+gerr+". ":"")+"Пробую напрямую…";m=await fetchMeta(u)}
  const titleOK=validProductTitle(m.title,u),photoOK=await imageLoaded(m.img),priceOK=typeof m.price==="number"&&Number.isFinite(m.price)&&m.price>0;
  if(editId!==card||$("#url").value.trim()!==u||!$("#dlg").classList.contains("show"))return;
  const set=(sel,v)=>{if(force||!$(sel).value)$(sel).value=v};
@@ -489,7 +517,7 @@ async function autofill(force){
  if(m.shop)set("#shop",m.shop);
  if(priceOK){set("#price",m.price);if(m.cur)$("#cur").value=m.cur}
  preview();
- $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ");
+ $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ")+via+(gerr&&!via?" · GitHub: "+gerr:"");
  }catch(e){$("#st").textContent="Не удалось получить данные магазина. Поля можно заполнить вручную."}
  finally{afBusy=false;$("#bFetch").disabled=false}}
 $("#bFetch").onclick=()=>autofill(true);
