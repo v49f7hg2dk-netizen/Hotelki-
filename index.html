@@ -158,7 +158,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.4.2";
+const APP_VERSION="1.4.3";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -326,6 +326,7 @@ async function jinaMeta(u){
  const im=(d.content||"").match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/);if(im)out.img=im[1];
  return out}
 async function fetchMeta(u){
+ u=cleanProductURL(u);
  let out={};
  const wm=u.match(/(?:wildberries\.[a-z]+|wb\.ru)\/catalog\/(\d{5,})/i);
  if(wm){try{out=await wbMeta(+wm[1],u)}catch(e){out={}}
@@ -465,18 +466,32 @@ $("#dlg").onclick=e=>{if(e.target.id=="dlg")closeDlg()};
 $("#bDel").onclick=()=>{const it=S.items[editId];if(!it)return;closeDlg();drop(it.id);toast("Удалено: "+it.title,()=>{const r=S.items[it.id];delete r.x;save(r)})};
 let afBusy=false;
 function preview(){const s=$("#img").value.trim(),p=$("#prev");if(safe(s)){p.src=s;p.style.display="block"}else p.style.display="none"}
+function cleanProductURL(s){const u=new URL(s);for(const k of [...u.searchParams.keys()])if(/^(utm_|roistat|yclid|ybaip|gclid|fbclid)/i.test(k))u.searchParams.delete(k);u.hash="";return u.href}
+function validProductTitle(t,u){t=clean(t);if(t.length<5||t.length>400)return false;
+ if(/roistat|yclid|utm_|access denied|captcha|just a moment|доступ ограничен|провер.{0,15}браузер|robot|^https?:|^\?/i.test(t))return false;
+ try{if(t.toLowerCase()===new URL(u).hostname.toLowerCase())return false}catch(e){}
+ return /[a-zа-яё]{3}/i.test(t)}
+function imageLoaded(url){return new Promise(resolve=>{if(!safe(url)||/logo|favicon|placeholder|no[-_]?image/i.test(url)){resolve(false);return}
+ const im=new Image();im.referrerPolicy="no-referrer";const timer=setTimeout(()=>resolve(false),7000);
+ im.onload=()=>{clearTimeout(timer);resolve(im.naturalWidth>=100&&im.naturalHeight>=100)};
+ im.onerror=()=>{clearTimeout(timer);resolve(false)};im.src=url})}
 async function autofill(force){
- const u=$("#url").value.trim();if(!safe(u)){$("#st").textContent="Нужна ссылка http(s)://";return}
- if(afBusy)return;afBusy=true;
- $("#st").textContent="⏳ Загружаю название, цену и фото…";
+ let u;try{u=cleanProductURL($("#url").value.trim());if(!safe(u))throw 0}catch(e){$("#st").textContent="Нужна ссылка http(s)://";return}
+ if(afBusy)return;afBusy=true;const original=$("#url").value.trim(),card=editId;
+ $("#url").value=u;$("#bFetch").disabled=true;
+ $("#st").textContent="Загружаю и проверяю данные…";
  try{const m=await fetchMeta(u);
-  const set=(sel,v)=>{if(v!=null&&v!==""&&(force||!$(sel).value))$(sel).value=v};
-  set("#title",m.title&&m.title.slice(0,200));set("#img",m.img);set("#shop",m.shop);
-  if(m.price!=null){set("#price",m.price);if(m.cur)$("#cur").value=m.cur}
-  preview();
-  $("#st").textContent=[m.title?"✓ название":"✗ название",m.img?"✓ фото":"✗ фото",m.price!=null?"✓ цена":"✗ цену впиши вручную"].join("  ·  ")
- }catch(e){$("#st").textContent="Не удалось загрузить — заполни вручную"}
- afBusy=false}
+ const titleOK=validProductTitle(m.title,u),photoOK=await imageLoaded(m.img),priceOK=typeof m.price==="number"&&Number.isFinite(m.price)&&m.price>0;
+ if(editId!==card||$("#url").value.trim()!==u||!$("#dlg").classList.contains("show"))return;
+ const set=(sel,v)=>{if(force||!$(sel).value)$(sel).value=v};
+ if(titleOK)set("#title",m.title);else if(!validProductTitle($("#title").value,u))$("#title").value="";
+ if(photoOK)set("#img",m.img);else if(force)$("#img").value="";
+ if(m.shop)set("#shop",m.shop);
+ if(priceOK){set("#price",m.price);if(m.cur)$("#cur").value=m.cur}
+ preview();
+ $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ");
+ }catch(e){$("#st").textContent="Не удалось получить данные магазина. Поля можно заполнить вручную."}
+ finally{afBusy=false;$("#bFetch").disabled=false}}
 $("#bFetch").onclick=()=>autofill(true);
 $("#url").addEventListener("paste",()=>setTimeout(()=>autofill(false),80));
 $("#url").addEventListener("change",()=>{if(!$("#title").value)autofill(false)});
@@ -569,6 +584,28 @@ $("#bUpd").onclick=()=>checkUpdate(true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastChk>5*60e3)checkUpdate()});
 setInterval(()=>checkUpdate(),30*60e3);
 setTimeout(()=>checkUpdate(),2500);
+
+
+/* Свайп вниз закрывает окно; поля ввода и горизонтальные жесты не перехватываются. */
+document.querySelectorAll(".modal .box").forEach(box=>{
+ let start=null,drag=false,dy=0;
+ box.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1||e.target.closest("input,textarea,select,button,a,summary,.hist")){start=null;return}
+  start={x:e.touches[0].clientX,y:e.touches[0].clientY,top:box.scrollTop};drag=false;dy=0;
+ },{passive:true});
+ box.addEventListener("touchmove",e=>{
+  if(!start)return;const t=e.touches[0],dx=t.clientX-start.x;dy=t.clientY-start.y;
+  if(!drag){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){start=null;return}
+   if(dy>12&&Math.abs(dy)>Math.abs(dx)*1.3&&start.top<=0&&box.scrollTop<=0)drag=true;
+   else if(dy < -12){start=null;return}}
+  if(drag){e.preventDefault();box.style.animation="none";box.style.transform=`translateY(${Math.max(0,dy)}px)`}
+ },{passive:false});
+ function end(cancel){if(!start)return;const close=drag&&dy>95&&!cancel;start=null;drag=false;
+  box.style.transform="";box.style.animation="";
+  if(close)box.closest(".modal").classList.remove("show")}
+ box.addEventListener("touchend",()=>end(false),{passive:true});
+ box.addEventListener("touchcancel",()=>end(true),{passive:true});
+});
 
 /* ---------- init ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
