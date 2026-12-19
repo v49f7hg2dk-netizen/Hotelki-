@@ -182,7 +182,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody" style="display:grid;gap:12px"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.7.0";
+const APP_VERSION="1.7.1";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -396,8 +396,8 @@ async function ghResolve(u,say){
   const g=await fetch(base+"/contents/resolved/"+id+".json?t="+Date.now(),{headers:H,cache:"no-store"});
   if(g.status==200){
    const j=JSON.parse(b64d((await g.json()).content));
-   if(!j.ok)throw new Error(j.error||"данные не получены");
-   return{title:j.title,img:j.img,price:j.price,cur:j.cur,shop:j.shop}}
+   if(!j.ok){const e=new Error(j.error||"данные не получены");e.blocked=!!(j.dbg&&j.dbg.blocked);throw e}
+   return{title:j.title,img:j.img,price:j.price,cur:j.cur,shop:j.shop,note:j.error||""}}
   if(g.status==401||g.status==403)throw new Error("нет доступа к результату ("+g.status+")");
   await sleep(3000)}
  throw new Error("GitHub не успел ответить за 100 секунд")}
@@ -536,9 +536,9 @@ async function autofill(force){
  $("#url").value=u;$("#bFetch").disabled=true;
  $("#st").textContent="Загружаю и проверяю данные…";
  try{
- let m=null,via="",gerr="";
- const isWB=/wildberries\.|(^|\.)wb\.ru/i.test(u);
- if(ghOn()&&!isWB){try{m=await ghResolve(u,t=>{$("#st").textContent=t});via=" · через GitHub"}catch(e){gerr=e.message}}
+ let m=null,via="",gerr="",blocked=false;
+ if(ghOn()){try{m=await ghResolve(u,t=>{$("#st").textContent=t});via=" · через GitHub"}catch(e){gerr=e.message;blocked=!!e.blocked}}
+ if(!m&&blocked){$("#st").textContent=gerr;return}
  if(!m){$("#st").textContent=(gerr?"GitHub: "+gerr+". ":"")+"Пробую напрямую…";m=await fetchMeta(u)}
  const titleOK=validProductTitle(m.title,u),photoOK=await imageLoaded(m.img),priceOK=typeof m.price==="number"&&Number.isFinite(m.price)&&m.price>0;
  if(editId!==card||$("#url").value.trim()!==u||!$("#dlg").classList.contains("show"))return;
@@ -548,7 +548,7 @@ async function autofill(force){
  if(m.shop)set("#shop",m.shop);
  if(priceOK){set("#price",m.price);if(m.cur)$("#cur").value=m.cur}
  preview();
- $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ")+via+(gerr&&!via?" · GitHub: "+gerr:"");
+ $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ")+via+(m.note?". "+m.note:"")+(gerr&&!via?" · GitHub: "+gerr:"");
  }catch(e){$("#st").textContent="Не удалось получить данные магазина. Поля можно заполнить вручную."}
  finally{afBusy=false;$("#bFetch").disabled=false}}
 $("#bFetch").onclick=()=>autofill(true);
