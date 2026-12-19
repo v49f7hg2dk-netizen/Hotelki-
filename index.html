@@ -5,131 +5,150 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" id="tc" content="#f4f4f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Хотелки">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--tx:#111;--sub:#8a8a8e;--ln:#e5e5ea;--ac:#0a84ff;--r:#ff453a;--o:#ff9f0a;--g:#30d158}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--sub:#98989f;--ln:#2c2c2e}}
+:root{--bg:#f4f4f7;--card:#fff;--tx:#17171c;--sub:#85858f;--ln:#e6e6ec;--fill:#efeff4;--ac:#6a5cf5;--ac2:#a06bff;--r:#ff5a5f;--o:#ffa62b;--g:#22c27a;--sh:0 1px 2px rgba(23,23,40,.05),0 10px 28px rgba(23,23,40,.07);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0b0f;--card:#16161c;--tx:#f4f4f7;--sub:#9696a2;--ln:#26262f;--fill:#1e1e26;--sh:0 0 0 1px #26262f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b0b0f;--card:#16161c;--tx:#f4f4f7;--sub:#9696a2;--ln:#26262f;--fill:#1e1e26;--sh:0 0 0 1px #26262f;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,select,textarea{font:inherit;color:inherit}
-input,select,textarea{width:100%;padding:13px;border-radius:14px;border:0;background:var(--card)}
+input,select,textarea{width:100%;padding:14px 15px;border-radius:16px;border:1px solid var(--ln);background:var(--card);outline:0;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:.8}
 textarea{resize:none}
 button{cursor:pointer;border:0;background:none}button:active{opacity:.6}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 16px 6px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{font-size:32px;margin:0;font-weight:800;letter-spacing:-.5px;line-height:1.1}
-#sync{font-size:12px;color:var(--sub)}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+header{position:sticky;top:0;z-index:5;padding:10px 18px 8px;background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:34px;margin:0;font-weight:800;letter-spacing:-1px;line-height:1.1}
+#sync{font-size:12.5px;color:var(--sub);margin-top:2px}
 .r{display:flex;gap:8px}
-.pill{background:var(--card);border-radius:20px;padding:9px 13px;font-size:17px;position:relative}
-.pill.act:after{content:"";position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ac)}
-#panel{display:none;margin-top:10px;gap:8px}#panel.show{display:grid}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;position:relative}
+.ib.act:after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ac);border:2px solid var(--card)}
+#panel{display:none;margin-top:12px;gap:8px}#panel.show{display:grid}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.chip{background:var(--card);border-radius:18px;padding:8px 13px;font-size:14px;white-space:nowrap}
-.chip.on{background:var(--ac);color:#fff}
-.seg{display:flex;background:var(--ln);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;padding:9px 6px;border-radius:10px;font-weight:600;color:var(--sub)}
-.seg button.on{background:var(--ac);color:#fff}
-.tabs{margin-top:10px}
-.bn{margin:8px 16px 0;background:#30d15826;border:1.5px solid var(--g);border-radius:14px;padding:11px 14px;font-weight:600;font-size:15px;cursor:pointer}
-.lists{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:10px 16px 120px;max-width:1100px;margin:0 auto}
-.list h2{margin:4px 2px 10px;font-size:18px;display:flex;justify-content:space-between}
-.list h2 small{color:var(--sub);font-weight:400}
-.empty{color:var(--sub);text-align:center;padding:40px 10px;font-size:15px}
-.wrap{position:relative;border-radius:16px;margin-bottom:10px;overflow:hidden;background:var(--ln);animation:in .25s ease}
+.chip{background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:7px 13px;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.red{--c:var(--r)}.orange{--c:var(--o)}.green{--c:var(--g)}
+.seg{display:flex;background:var(--fill);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px 6px;border-radius:12px;font-weight:600;color:var(--sub);transition:background .2s,color .2s}
+.seg button small{font-weight:500;opacity:.8;margin-left:3px}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tabs{margin-top:12px}
+.bn{margin:8px 18px 0;background:color-mix(in srgb,var(--ac) 12%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);border-radius:16px;padding:12px 14px;font-weight:600;font-size:15px}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:12px 18px 130px;max-width:1100px;margin:0 auto}
+.list h2{margin:4px 2px 12px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline}
+.list h2 small{color:var(--sub);font-weight:500;font-size:15px}
+.empty{color:var(--sub);text-align:center;padding:56px 20px;font-size:15px;display:grid;gap:6px;justify-items:center}
+.empty b{color:var(--tx);font-size:17px}
+.eico{width:64px;height:64px;border-radius:22px;background:var(--fill);display:grid;place-items:center;color:var(--sub);margin-bottom:6px}
+.eico .ico{width:30px;height:30px;stroke-width:1.6}
+.wrap{position:relative;border-radius:22px;margin-bottom:12px;overflow:hidden;background:var(--card);box-shadow:var(--sh);animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.hint{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 18px;color:#fff;font-weight:700;opacity:0}
+.hint{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 20px;color:#fff;font-weight:700;opacity:0}
 .hl{left:0;background:var(--g)}.hr{right:0;background:var(--r)}
-.card{position:relative;background:var(--card);border-left:5px solid var(--ln);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
-.card.red{border-left-color:var(--r)}.card.orange{border-left-color:var(--o)}.card.green{border-left-color:var(--g)}
-.card.bought{opacity:.5}.card.bought .t{text-decoration:line-through}
-@keyframes flash{0%,100%{background:var(--card)}30%{background:#ff9f0a44}}
+.card{position:relative;background:var(--card);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.card.bought{opacity:.55}.card.bought .t{text-decoration:line-through}
+@keyframes flash{0%,100%{background:var(--card)}30%{background:color-mix(in srgb,var(--ac) 18%,var(--card))}}
 .card.flash{animation:flash 1.4s}
-.cr{display:flex;gap:12px;align-items:center;padding:12px}
-.th{width:64px;height:64px;border-radius:12px;background:var(--bg);flex:none;display:grid;place-items:center;font-size:28px;overflow:hidden}
+.cr{display:flex;gap:14px;align-items:center;padding:12px}
+.th{width:78px;height:78px;border-radius:17px;background:var(--fill);flex:none;display:grid;place-items:center;color:var(--sub);overflow:hidden}
 .th img{width:100%;height:100%;object-fit:cover;pointer-events:none}
-.mid{flex:1;min-width:0}
-.t{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.pr{margin-top:2px}.pr b{font-size:19px}
-.down{color:var(--g);font-size:13px;margin-left:6px}.up{color:var(--r);font-size:13px;margin-left:6px}
-.sub{font-size:13px;color:var(--sub);margin-top:2px}.sub a{color:var(--sub)}
-.hit{color:var(--g);font-weight:700}
-.ck{width:34px;height:34px;border-radius:50%;border:2px solid var(--sub);color:transparent;font-size:18px;padding:0;flex:none}
+.th .ico{width:30px;height:30px;stroke-width:1.5}
+.mid{flex:1;min-width:0;display:grid;gap:4px}
+.t{font-weight:600;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pr b{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.dl{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px}
+.down{color:var(--g);background:color-mix(in srgb,var(--g) 15%,transparent)}.up{color:var(--r);background:color-mix(in srgb,var(--r) 15%,transparent)}
+.sub{font-size:13px;color:var(--sub)}.sub a{color:var(--sub);text-decoration:none}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.pp{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.ck{width:38px;height:38px;border-radius:50%;border:2px solid var(--ln);color:transparent;padding:0;flex:none;display:grid;place-items:center;transition:all .2s}
+.ck .ico{width:18px;height:18px;stroke-width:3}
 .ck.on{background:var(--g);border-color:var(--g);color:#fff}
-.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:var(--ac);color:#fff;font-size:36px;box-shadow:0 8px 24px rgba(10,132,255,.45);padding:0;z-index:6}
-.modal{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 10px 28px rgba(106,92,245,.5);padding:0;z-index:6;display:grid;place-items:center}
+.fab .ico{width:28px;height:28px;stroke-width:2.4}
+.modal{display:none;position:fixed;inset:0;z-index:20;background:rgba(8,8,14,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:flex-end;justify-content:center}
 .modal.show{display:flex}
 @media(min-width:760px){.modal{align-items:center}}
-.box{background:var(--bg);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:92dvh;overflow:auto;display:grid;gap:10px;animation:up .2s ease}
-@media(min-width:760px){.box{border-radius:28px}}
+.box{background:var(--bg);width:100%;max-width:480px;border-radius:30px 30px 0 0;padding:8px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:92dvh;overflow:auto;display:grid;gap:14px;animation:up .22s ease;align-content:start}
+@media(min-width:760px){.box{border-radius:30px}}
 @keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
-.grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:2px auto 4px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--ln);margin:4px auto 0}
 .fh{display:flex;justify-content:space-between;align-items:center}.fh b{font-size:17px}
-.fx{color:var(--ac);font-size:16px;width:84px;padding:6px 0;text-align:left}.fx.d{color:var(--r);text-align:right}
+.fx{color:var(--ac);font-size:16px;font-weight:500;width:84px;padding:6px 0;text-align:left}.fx.d{color:var(--r);text-align:right}
 .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
-.lbl{font-size:13px;color:var(--sub);margin:0 4px 4px}
-.pillb{flex:none!important;background:var(--card);color:var(--ac);border-radius:14px;padding:0 14px;font-weight:600}
-#prev{display:none;width:100%;max-height:180px;object-fit:contain;border-radius:14px;background:var(--card)}
-#st{font-size:13px;color:var(--sub);margin:-4px 4px 0}
+.pc{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.lbl{font-size:13px;font-weight:600;color:var(--sub);margin:0 4px 6px}
+.hintx{font-size:12.5px;color:var(--sub);margin:0 4px;line-height:1.4}
+.pillb{flex:none!important;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-radius:16px;padding:0 16px;font-weight:700}
+.pillb:disabled{opacity:.5}
+#prev{display:none;width:100%;max-height:210px;object-fit:contain;border-radius:20px;background:var(--card);border:1px solid var(--ln)}
+#st{font-size:13px;color:var(--sub);margin:-6px 4px 0}#st:empty{display:none}
 .prio{display:flex;gap:8px}
-.prio label{flex:1;text-align:center;padding:12px 4px;border-radius:14px;background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
-.prio label.on[data-v=red]{background:var(--r);color:#fff}
-.prio label.on[data-v=orange]{background:var(--o);color:#fff}
-.prio label.on[data-v=green]{background:var(--g);color:#fff}
-details{background:var(--card);border-radius:14px;padding:12px 14px}
+.prio label{flex:1;text-align:center;padding:13px 4px;border-radius:16px;background:var(--card);border:1.5px solid var(--ln);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.prio label.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--card))}
+details{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:13px 15px}
 details summary{color:var(--ac);font-weight:600;cursor:pointer}
-details[open] summary{margin-bottom:10px}
-details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
+details[open] summary{margin-bottom:12px}
+details>*{margin-bottom:8px}details input,details textarea{background:var(--fill);border-color:transparent}
 .hist{font-size:13px;color:var(--sub);max-height:140px;overflow:auto}.hist div{margin-bottom:3px}
-.btn{width:100%;padding:15px;border-radius:16px;background:var(--ac);color:#fff;font-size:17px;font-weight:700}
-.btn.g{background:var(--card);color:var(--ac)}
-#upd .bn{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0a84ff22;border-color:var(--ac);cursor:default}
+.btn{width:100%;padding:16px;border-radius:18px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-size:17px;font-weight:700;box-shadow:0 8px 20px rgba(106,92,245,.3)}
+.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--ln);box-shadow:none;font-weight:600;font-size:15px;padding:14px}
+.grp{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:14px;display:grid;gap:10px}
+.grp input,.grp select{background:var(--fill);border-color:transparent}
+.grp .btn.g{background:var(--fill);border-color:transparent}
+.gt{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--sub)}
+#upd .bn{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #upd .bn button{background:var(--ac);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700}
-#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:11px 16px;border-radius:14px;display:none;z-index:30;max-width:90vw;font-size:14px;gap:12px;align-items:center}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:16px;display:none;z-index:30;max-width:90vw;font-size:14px;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #toast.show{display:flex;animation:in .2s}
-#toast button{color:#64b5ff;font-weight:700;padding:0 4px}
-.bar2{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:2px 0 6px}.bar2 i{display:block;height:100%}
-.stat{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:15px}
+#toast button{color:var(--ac2);font-weight:700;padding:0 4px}
+.bar2{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin:2px 0 6px}.bar2 i{display:block;height:100%}
+.stat{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:15px}.stat span{color:var(--sub)}
+.sc{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:14px}
+.sc h4{margin:0 0 10px;font-size:17px}
 @media(max-width:759px){.lists{grid-template-columns:1fr}.list{display:none}.list.active{display:block}.list h2{display:none}}
 @media(min-width:760px){.tabs{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header>
  <div class="top"><div><h1>Хотелки</h1><div id="sync"></div></div>
- <div class="r"><button class="pill" id="bSearch" title="Поиск и фильтры">🔍</button><button class="pill" id="bStats" title="Статистика">📊</button><button class="pill" id="bCfg" title="Настройки">⚙️</button></div></div>
+ <div class="r"><button class="ib" id="bSearch" aria-label="Поиск и фильтры"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ib" id="bStats" aria-label="Статистика"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button><button class="ib" id="bCfg" aria-label="Настройки"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></div>
  <div id="panel">
-  <input type="search" id="q" placeholder="Поиск">
-  <div class="two"><select id="fst"><option value="active">Актуальные</option><option value="target">Цена достигнута</option><option value="bought">Куплено</option><option value="all">Все</option></select>
-  <select id="fso"><option value="prio">По приоритету</option><option value="price">По цене</option><option value="date">Сначала новые</option><option value="gap">До цели</option></select></div>
+  <input type="search" id="q" placeholder="Поиск по названию, магазину, заметке">
+  <div class="two"><select id="fst"><option value="active">Актуальные</option><option value="bought">Куплено</option><option value="all">Все</option></select>
+  <select id="fso"><option value="prio">По желанию</option><option value="price">По цене</option><option value="date">Сначала новые</option></select></div>
   <div class="chips" id="chips"></div>
  </div>
  <div class="seg tabs" id="tabs"></div>
 </header>
 <div id="upd"></div>
-<div id="alerts"></div>
 <main class="lists" id="lists"></main>
-<button class="fab" id="bAdd">+</button>
+<button class="fab" id="bAdd" aria-label="Добавить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="toast"><span id="tmsg"></span><button id="tund">Отменить</button></div>
 
 <div class="modal" id="dlg"><div class="box">
  <div class="grab"></div>
  <div class="fh"><button class="fx" id="bCancel">Отмена</button><b id="dtitle">Новая хотелка</b><button class="fx d" id="bDel">Удалить</button></div>
- <div class="seg" id="ownseg"><button data-o="a" id="oa"></button><button data-o="b" id="ob"></button></div>
- <div class="two"><input id="url" placeholder="Вставь ссылку на товар" inputmode="url" autocapitalize="off"><button id="bFetch" class="pillb">Подтянуть</button></div>
+ <div><div class="lbl">Для кого</div><div class="seg" id="ownseg"><button data-o="a" id="oa"></button><button data-o="b" id="ob"></button></div></div>
+ <div><div class="lbl">Ссылка на товар</div><div class="two"><input id="url" placeholder="Вставь ссылку — всё заполнится само" inputmode="url" autocapitalize="off"><button id="bFetch" class="pillb">Подтянуть</button></div></div>
  <div id="st"></div>
  <img id="prev" alt="" onerror="this.style.display='none'">
- <input id="title" placeholder="Что хочется">
- <div class="two"><div><div class="lbl">Цена сейчас</div><input id="price" placeholder="500" inputmode="decimal"></div><div><div class="lbl">Хочу за</div><input id="target" placeholder="400" inputmode="decimal"></div></div>
+ <div><div class="lbl">Название</div><input id="title" placeholder="Что хочется"></div>
+ <div><div class="lbl">Цена</div><div class="pc"><input id="price" placeholder="0" inputmode="decimal"><input id="cur" placeholder="BYN" autocapitalize="characters"></div></div>
  <div><div class="lbl">Насколько хочется</div>
- <div class="prio" id="prio"><label data-v="red">Не очень</label><label data-v="orange">Средне</label><label data-v="green">Очень!</label></div></div>
+ <div class="prio" id="prio"><label data-v="red" class="red"><i class="dot"></i>Не очень</label><label data-v="orange" class="orange"><i class="dot"></i>Средне</label><label data-v="green" class="green"><i class="dot"></i>Очень</label></div></div>
  <details><summary>Ещё: магазин, фото, заметка, история</summary>
   <input id="shop" placeholder="Где купить">
   <input id="img" placeholder="Ссылка на фото" inputmode="url" autocapitalize="off">
-  <input id="cur" placeholder="Валюта (€, $, ₽)">
   <textarea id="why" rows="2" placeholder="Заметка: почему хочется"></textarea>
   <div id="histw" style="display:none"><div class="lbl">История изменений</div><div class="hist" id="hist"></div></div>
  </details>
@@ -138,36 +157,52 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--bg)}
 
 <div class="modal" id="cfgm"><div class="box">
  <div class="grab"></div><div class="fh"><b>Настройки</b></div>
- <div><div class="lbl">Кто я на этом телефоне</div><select id="who"></select></div>
- <div class="two"><input id="nameA" placeholder="Название 1-го списка"><input id="nameB" placeholder="Название 2-го списка"></div>
- <div class="lbl">Синхронизация и получение данных товара через GitHub. Токену нужны права: Contents (Read and write) и Actions (Read and write) для репозитория данных. Вводится вручную на каждом устройстве.</div>
- <input id="go" placeholder="Логин GitHub" autocapitalize="off" autocorrect="off">
- <input id="gr" placeholder="Приватный репозиторий с данными" autocapitalize="off" autocorrect="off">
- <input id="gt" type="password" placeholder="Токен github_pat_...">
- <input id="gp" placeholder="Файл данных (hotelki.json)" autocapitalize="off">
- <input id="gx" placeholder="Свой прокси для ссылок (необязательно)" inputmode="url" autocapitalize="off">
- <button class="btn" id="bCfgSave">Сохранить и синхронизировать</button>
- <div class="two"><button class="btn g" id="bExp">⬇ Экспорт JSON</button><button class="btn g" id="bImp">⬆ Импорт JSON</button></div>
- <input type="file" id="file" accept="application/json,.json" style="display:none">
- <div class="two"><button class="btn g" id="bChk">Проверить цены</button><button class="btn g" id="bNtf">Уведомления</button></div>
- <div class="lbl" id="verTxt"></div>
+ <div class="grp"><div class="gt">Кто мы</div>
+  <div><div class="lbl">Кто я на этом телефоне</div><select id="who"></select></div>
+  <div class="two"><input id="nameA" placeholder="Имя 1"><input id="nameB" placeholder="Имя 2"></div></div>
+ <div class="grp"><div class="gt">Оформление</div>
+  <select id="theme"><option value="auto">Как в телефоне</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+ <div class="grp"><div class="gt">Синхронизация</div>
+  <div class="hintx">Через приватный репозиторий GitHub. Токену нужны права Contents и Actions (Read and write). Вводится на каждом телефоне отдельно.</div>
+  <input id="go" placeholder="Логин GitHub" autocapitalize="off" autocorrect="off">
+  <input id="gr" placeholder="Репозиторий с данными" autocapitalize="off" autocorrect="off">
+  <input id="gt" type="password" placeholder="Токен github_pat_...">
+  <input id="gp" placeholder="Файл данных (hotelki.json)" autocapitalize="off">
+  <input id="gx" placeholder="Свой прокси для ссылок (необязательно)" inputmode="url" autocapitalize="off">
+  <button class="btn" id="bCfgSave">Сохранить и синхронизировать</button></div>
+ <div class="grp"><div class="gt">Данные</div>
+  <div class="two"><button class="btn g" id="bExp">Экспорт JSON</button><button class="btn g" id="bImp">Импорт JSON</button></div>
+  <input type="file" id="file" accept="application/json,.json" style="display:none">
+  <div class="two"><button class="btn g" id="bChk">Проверить цены</button><button class="btn g" id="bNtf">Уведомления</button></div></div>
+ <div class="hintx" id="verTxt" style="text-align:center"></div>
  <button class="btn g" id="bUpd">Проверить обновления</button>
  <button class="btn g" id="bCfgClose">Закрыть</button>
 </div></div>
 
-<div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
+<div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody" style="display:grid;gap:12px"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.6.0";
+const APP_VERSION="1.7.0";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const S={
- cfg:Object.assign({owner:"",repo:"",token:"",path:"hotelki.json",proxy:"",nameA:"Мои",nameB:"МОСИ",who:"a"},L("h_cfg",{})),
+ cfg:Object.assign({owner:"",repo:"",token:"",path:"hotelki.json",proxy:"",nameA:"Буся",nameB:"Мося",who:"a",theme:"auto"},L("h_cfg",{})),
  items:L("h_items",{}),chk:L("h_chk",{}),
  ui:{tab:null,q:"",prio:"all",st:"active",so:"prio"},loaded:false,flushing:false,pulling:false
 };
+if(!S.cfg.nameA||S.cfg.nameA==="Мои")S.cfg.nameA="Буся";
+if(!S.cfg.nameB||/^моси$/i.test(S.cfg.nameB))S.cfg.nameB="Мося";
+W("h_cfg",S.cfg);
 S.ui.tab=S.cfg.who;
+const GIFT='<svg class="ico" viewBox="0 0 24 24"><path d="M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-2.5 0-4-1-4-2.5S9 4 10.5 5 12 9 12 9zM12 9c2.5 0 4-1 4-2.5S15 4 13.5 5 12 9 12 9z"/></svg>',
+ CHK='<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function applyTheme(){const t=S.cfg.theme||"auto",r=document.documentElement;
+ if(t==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",t);
+ const dark=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+ $("#tc").setAttribute("content",dark?"#0b0b0f":"#f4f4f7")}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",applyTheme);
+applyTheme();
 const ORD={green:0,orange:1,red:2};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=u=>/^https?:\/\//i.test(u||"")?u:"";
@@ -384,18 +419,18 @@ async function checkPrices(force){
   if(!force&&Date.now()-(S.chk[i.id]||0)<6*3600e3)continue;
   S.chk[i.id]=Date.now();
   try{const m=await fetchMeta(i.url);
-   if(m.price!=null){const was=reached(i);const it=JSON.parse(JSON.stringify(S.items[i.id]));
-    if(setPrice(it,m.price,m.cur,"авто")){save(it);n++;flashId=it.id;if(!was&&reached(it))hit.push(it)}}
+   if(m.price!=null){const old=i.p;const it=JSON.parse(JSON.stringify(S.items[i.id]));
+    if(setPrice(it,m.price,m.cur,"авто")){save(it);n++;flashId=it.id;if(old!=null&&it.p<old)hit.push({it,old})}}
   }catch{}
  }
  W("h_chk",S.chk);checking=false;
- hit.forEach(notifyHit);
+ hit.forEach(h=>notifyHit(h.it,h.old));
  if(force)toast(n?"Цены обновлены: "+n:"Изменений цен нет")}
-async function notifyHit(it){
- const body=it.title+": "+fmt(it.p,it.c)+" (цель "+fmt(it.t,it.c)+")";toast("🎯 "+body);
+async function notifyHit(it,old){
+ const body=it.title+": "+fmt(old,it.c)+" → "+fmt(it.p,it.c);toast("Цена снизилась · "+body);
  if("Notification" in window&&Notification.permission=="granted"){
   try{const reg=await navigator.serviceWorker.getRegistration();
-   if(reg)reg.showNotification("Цена достигнута",{body,icon:"icon-192.png"});else new Notification("Цена достигнута",{body})}catch{}}}
+   if(reg)reg.showNotification("Цена снизилась",{body,icon:"icon-192.png"});else new Notification("Цена снизилась",{body})}catch{}}}
 let flashId=null;
 
 /* ---------- render ---------- */
@@ -405,39 +440,35 @@ function visible(o){
  if(q)a=a.filter(i=>((i.title||"")+" "+(i.s||"")+" "+(i.w||"")).toLowerCase().includes(q));
  if(S.ui.prio!="all")a=a.filter(i=>i.pr==S.ui.prio);
  const st=S.ui.st;
- if(st=="active")a=a.filter(i=>!i.bought);else if(st=="bought")a=a.filter(i=>i.bought);else if(st=="target")a=a.filter(reached);
- const so=S.ui.so,gap=i=>i.p!=null&&i.t!=null?i.p-i.t:1e12;
- a.sort((x,y)=>(x.bought?1:0)-(y.bought?1:0)||(so=="price"?(x.p??1e12)-(y.p??1e12):so=="date"?y.id-x.id:so=="gap"?gap(x)-gap(y):0)||ORD[x.pr]-ORD[y.pr]||y.id-x.id);
+ if(st=="active")a=a.filter(i=>!i.bought);else if(st=="bought")a=a.filter(i=>i.bought);
+ const so=S.ui.so;
+ a.sort((x,y)=>(x.bought?1:0)-(y.bought?1:0)||(so=="price"?(x.p??1e12)-(y.p??1e12):so=="date"?y.id-x.id:0)||ORD[x.pr]-ORD[y.pr]||y.id-x.id);
  return a}
+const PL={green:"Очень хочу",orange:"Средне",red:"Не очень"};
 function card(i){
  const d=lastDelta(i);
- const dl=d==null||Math.abs(d)<.01?"":d<0?`<span class="down">▼ ${Math.abs(d).toFixed(0)}%</span>`:`<span class="up">▲ ${d.toFixed(0)}%</span>`;
- let tg="";
- if(i.t!=null){tg=reached(i)?`<span class="hit">🎯 Цена достигнута</span>`:`цель ${esc(fmt(i.t,i.c))}${i.p!=null?" · ещё −"+esc(fmt(Math.max(0,i.p-i.t),i.c)):""}`}
+ const dl=d==null||Math.abs(d)<.01?"":d<0?`<span class="dl down">−${Math.abs(d).toFixed(0)}%</span>`:`<span class="dl up">+${d.toFixed(0)}%</span>`;
  const shop=safe(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.s||"Магазин")} ↗</a>`:esc(i.s||"");
- return `<div class="wrap"><div class="hint hl">✓ Куплено</div><div class="hint hr">Удалить</div>
- <div class="card ${i.pr}${i.bought?" bought":""}${flashId==i.id?" flash":""}" data-id="${i.id}"><div class="cr">
- <div class="th">${safe(i.img)?`<img src="${esc(i.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='🎁'">`:"🎁"}</div>
+ return `<div class="wrap"><div class="hint hl">Куплено</div><div class="hint hr">Удалить</div>
+ <div class="card${i.bought?" bought":""}${flashId==i.id?" flash":""}" data-id="${i.id}"><div class="cr">
+ <div class="th">${safe(i.img)?`<img src="${esc(i.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=GIFT">`:GIFT}</div>
  <div class="mid"><div class="t">${esc(i.title)}</div>
  <div class="pr">${i.p!=null?`<b>${esc(fmt(i.p,i.c))}</b>`:'<span class="sub">без цены</span>'}${dl}</div>
- <div class="sub">${[shop,tg].filter(Boolean).join(" · ")}</div></div>
- <button class="ck ${i.bought?"on":""}" data-act="buy" aria-label="Куплено">✓</button></div></div></div>`}
+ <div class="meta"><span class="pp ${i.pr}"><i class="dot"></i>${PL[i.pr]||""}</span>${shop?`<span>${shop}</span>`:""}</div></div>
+ <button class="ck ${i.bought?"on":""}" data-act="buy" aria-label="Куплено">${CHK}</button></div></div></div>`}
 function render(){
  const A=S.cfg.who,B=A=="a"?"b":"a",order=[A,B];
- $("#tabs").innerHTML=order.map(o=>`<button data-tab="${o}" class="${S.ui.tab==o?"on":""}">${esc(nm(o))} · ${live().filter(i=>i.o==o&&!i.bought).length}</button>`).join("");
+ $("#tabs").innerHTML=order.map(o=>`<button data-tab="${o}" class="${S.ui.tab==o?"on":""}">${esc(nm(o))}<small>${live().filter(i=>i.o==o&&!i.bought).length}</small></button>`).join("");
  $("#lists").innerHTML=order.map(o=>{const a=visible(o);
-  return `<section class="list ${S.ui.tab==o?"active":""}"><h2>${esc(nm(o))}<small>${a.length}</small></h2>${a.map(card).join("")||'<div class="empty">Пока пусто.<br>Нажми + и вставь ссылку на товар.</div>'}</section>`}).join("");
- const chips=[["all","Все"],["green","🟢 Очень"],["orange","🟠 Средне"],["red","🔴 Не очень"]];
- $("#chips").innerHTML=chips.map(c=>`<button class="chip ${S.ui.prio==c[0]?"on":""}" data-prio="${c[0]}">${c[1]}</button>`).join("");
- const hits=live().filter(reached);
- $("#alerts").innerHTML=hits.length?`<div class="bn" data-bn="1">🎯 Цена достигнута: ${hits.length} — ${S.ui.st=="target"?"показать все":"показать"}</div>`:"";
+  return `<section class="list ${S.ui.tab==o?"active":""}"><h2>${esc(nm(o))}<small>${a.length}</small></h2>${a.map(card).join("")||`<div class="empty"><div class="eico">${GIFT}</div><b>Пока пусто</b><span>Нажми «+» и вставь ссылку на товар</span></div>`}</section>`}).join("");
+ const chips=[["all","Все"],["green","Очень хочу"],["orange","Средне"],["red","Не очень"]];
+ $("#chips").innerHTML=chips.map(c=>`<button class="chip ${S.ui.prio==c[0]?"on":""}" data-prio="${c[0]}">${c[0]!="all"?`<i class="dot ${c[0]}"></i>`:""}${c[1]}</button>`).join("");
  $("#bSearch").classList.toggle("act",!!S.ui.q||S.ui.prio!="all"||S.ui.st!="active"||S.ui.so!="prio");
  flashId=null;bindSwipe()}
 document.addEventListener("click",e=>{
  if(Date.now()-(window._nc||0)<350)return;
  const tb=e.target.closest("[data-tab]");if(tb){S.ui.tab=tb.dataset.tab;render();return}
  const pc=e.target.closest("[data-prio]");if(pc){S.ui.prio=pc.dataset.prio;render();return}
- if(e.target.closest("[data-bn]")){S.ui.st=S.ui.st=="target"?"active":"target";$("#fst").value=S.ui.st;render();return}
  if(e.target.closest(".card a"))return;
  const bk=e.target.closest('[data-act="buy"]');if(bk){toggleBought(bk.closest(".card").dataset.id);return}
  const cd=e.target.closest(".card");if(cd)openDlg(S.items[cd.dataset.id])});
@@ -475,8 +506,8 @@ function openDlg(it){
  editId=it?it.id:null;
  $("#oa").textContent=nm("a");$("#ob").textContent=nm("b");setOwner(it?it.o:S.ui.tab);
  $("#dtitle").textContent=it?"Карточка":"Новая хотелка";$("#bDel").style.display=it?"":"none";
- $("#url").value=it?.url||"";$("#title").value=it?.title||"";$("#price").value=it?.p??"";$("#target").value=it?.t??"";
- $("#cur").value=it?.c||"€";$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
+ $("#url").value=it?.url||"";$("#title").value=it?.title||"";$("#price").value=it?.p??"";
+ $("#cur").value=it?.c||L("h_cur","BYN");$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
  setPrio(it?it.pr:"green");$("#st").textContent="";preview();
  document.querySelector("#dlg details").open=false;
  const h=it?[...(it.h||[])].reverse():[];
@@ -529,28 +560,29 @@ $("#bSave").onclick=()=>{
  if(!title&&!url){$("#st").textContent="Нужно название или ссылка";return}
  const old=editId?S.items[editId]:null;
  const it=old?JSON.parse(JSON.stringify(old)):{id:Date.now(),by:S.cfg.who,bought:false,ph:[],h:[]};
- const nw={o:owner,url,title:title||url,t:num($("#target").value),c:$("#cur").value.trim(),s:$("#shop").value.trim(),img:$("#img").value.trim(),pr:prio,w:$("#why").value.trim()};
+ const nw={o:owner,url,title:title||url,t:old?(old.t??null):null,c:$("#cur").value.trim(),s:$("#shop").value.trim(),img:$("#img").value.trim(),pr:prio,w:$("#why").value.trim()};
  const np=num($("#price").value);
  if(!old){Object.assign(it,nw);it.p=null;hist(it,"Добавлено");if(np!=null)setPrice(it,np,nw.c)}
  else{
-  const lab={o:"список",title:"название",t:"цель",s:"магазин",pr:"приоритет",w:"заметка",url:"ссылка",img:"фото"};
-  for(const k in lab){if((old[k]??"")!==(nw[k]??"")){hist(it,lab[k]+(k=="o"?": "+nm(nw.o):k=="t"?": "+fmt(nw.t,nw.c):k=="pr"?": "+nw.pr:"")+" изменено")}}
+  const lab={o:"список",title:"название",s:"магазин",pr:"приоритет",w:"заметка",url:"ссылка",img:"фото"};
+  for(const k in lab){if((old[k]??"")!==(nw[k]??"")){hist(it,lab[k]+(k=="o"?": "+nm(nw.o):k=="pr"?": "+(PL[nw.pr]||""):"")+" изменено")}}
   Object.assign(it,nw);it.by2=S.cfg.who;
   if(np!==old.p){if(np==null){it.p=null}else setPrice(it,np,nw.c)}
  }
+ if(nw.c)W("h_cur",nw.c);
  save(it);closeDlg();
  if(!old&&it.url)setTimeout(()=>{S.chk[it.id]=0},0)};
 
 /* ---------- settings / backup ---------- */
 $("#bCfg").onclick=()=>{$("#verTxt").textContent="Версия приложения: "+APP_VERSION;
  $("#who").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
- $("#who").value=S.cfg.who;$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
+ $("#who").value=S.cfg.who;$("#theme").value=S.cfg.theme||"auto";$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
  $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#gx").value=S.cfg.proxy||"";$("#cfgm").classList.add("show")};
 $("#bCfgClose").onclick=()=>$("#cfgm").classList.remove("show");
 $("#bCfgSave").onclick=()=>{
  S.cfg={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim(),path:$("#gp").value.trim()||"hotelki.json",proxy:$("#gx").value.trim(),
-  nameA:$("#nameA").value.trim()||"Мои",nameB:$("#nameB").value.trim()||"МОСИ",who:$("#who").value};
- W("h_cfg",S.cfg);S.ui.tab=S.cfg.who;$("#cfgm").classList.remove("show");render();doSync()};
+  nameA:$("#nameA").value.trim()||"Буся",nameB:$("#nameB").value.trim()||"Мося",who:$("#who").value,theme:$("#theme").value};
+ W("h_cfg",S.cfg);applyTheme();S.ui.tab=S.cfg.who;$("#cfgm").classList.remove("show");render();doSync()};
 $("#bExp").onclick=()=>{
  const data={app:"hotelki",v:1,exported:new Date().toISOString(),names:{a:S.cfg.nameA,b:S.cfg.nameB},items:live()};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -575,16 +607,14 @@ $("#bStats").onclick=()=>{
  const blk=o=>{const a=all.filter(i=>i.o==o),act=a.filter(i=>!i.bought),b=a.filter(i=>i.bought);
   const sum=l=>l.reduce((s,i)=>s+(i.p||0),0);
   const sav=act.reduce((s,i)=>{const f=(i.ph||[])[0];return s+(f&&i.p!=null&&f.p>i.p?f.p-i.p:0)},0);
-  const gap=act.filter(i=>i.p!=null&&i.t!=null&&i.p>i.t).reduce((s,i)=>s+i.p-i.t,0);
   const pc=p=>act.filter(i=>i.pr==p).length,tot=act.length||1;
   const bar=(p,c)=>`<div class="bar2"><i style="width:${pc(p)/tot*100}%;background:${c}"></i></div>`;
-  return `<h4 style="margin:10px 0 4px">${esc(nm(o))}</h4><div class="stat">
-  <span>Актуальных</span><b>${act.length}</b><span>Куплено</span><b>${b.length}</b>
-  <span>Сумма актуальных</span><b>${esc(fmt(sum(act)))}</b><span>Потрачено на купленное</span><b>${esc(fmt(sum(b)))}</b>
-  <span>Цель достигнута</span><b>${act.filter(reached).length}</b><span>Падение цен с момента добавления</span><b>${esc(fmt(sav))}</b>
-  <span>До всех целей ещё</span><b>${esc(fmt(gap))}</b></div>
-  <div class="lbl" style="margin-top:6px">🟢 ${pc("green")} · 🟠 ${pc("orange")} · 🔴 ${pc("red")}</div>
-  ${bar("green","var(--g)")}${bar("orange","var(--o)")}${bar("red","var(--r)")}`};
+  return `<div class="sc"><h4>${esc(nm(o))}</h4><div class="stat">
+  <span>Хотелок</span><b>${act.length}</b><span>Куплено</span><b>${b.length}</b>
+  <span>Всего на сумму</span><b>${esc(fmt(sum(act))||"0")}</b><span>Потрачено</span><b>${esc(fmt(sum(b))||"0")}</b>
+  <span>Подешевело на</span><b>${esc(fmt(sav)||"0")}</b></div>
+  <div class="lbl" style="margin-top:12px">Очень хочу ${pc("green")} · Средне ${pc("orange")} · Не очень ${pc("red")}</div>
+  ${bar("green","var(--g)")}${bar("orange","var(--o)")}${bar("red","var(--r)")}</div>`};
  $("#stbody").innerHTML=blk("a")+blk("b");$("#stm").classList.add("show")};
 $("#bStClose").onclick=()=>$("#stm").classList.remove("show");
 ["stm","cfgm"].forEach(id=>$("#"+id).onclick=e=>{if(e.target.id==id)e.target.classList.remove("show")});
@@ -637,7 +667,7 @@ document.querySelectorAll(".modal .box").forEach(box=>{
 
 /* ---------- init ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-render();if(ghOn())doSync();else setSync("не настроена синхронизация · ⚙️");
+render();if(ghOn())doSync();else setSync("Синхронизация не настроена");
 setTimeout(()=>checkPrices(),4000);setInterval(()=>checkPrices(),30*60e3);
 
 </script></body></html>
