@@ -183,7 +183,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody" style="display:grid;gap:12px"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.8.0";
+const APP_VERSION="1.9.0";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -474,7 +474,8 @@ document.addEventListener("click",e=>{
  const bk=e.target.closest('[data-act="buy"]');if(bk){toggleBought(bk.closest(".card").dataset.id);return}
  const cd=e.target.closest(".card");if(cd)openDlg(S.items[cd.dataset.id])});
 function toggleBought(id){const it=JSON.parse(JSON.stringify(S.items[id]));it.bought=!it.bought;it.by2=S.cfg.who;
- hist(it,it.bought?"Куплено":"Возвращено в желаемое");save(it)}
+ hist(it,it.bought?"Куплено":"Возвращено в желаемое");save(it);
+ notifyPartner(me()+(it.bought?" купил(а): ":" вернул(а) в желаемое: ")+it.title)}
 $("#q").oninput=e=>{S.ui.q=e.target.value;render()};
 $("#fst").onchange=e=>{S.ui.st=e.target.value;render()};
 $("#fso").onchange=e=>{S.ui.so=e.target.value;render()};
@@ -590,7 +591,7 @@ $("#bSave").onclick=()=>{
   if(np!==old.p){if(np==null){it.p=null}else setPrice(it,np,nw.c)}
  }
  if(nw.c)W("h_cur",nw.c);
- save(it);closeDlg();
+ save(it);if(!old)notifyPartner(me()+" добавил(а): "+it.title);closeDlg();
  if(!old&&it.url)setTimeout(()=>{S.chk[it.id]=0},0)};
 
 /* ---------- settings / backup ---------- */
@@ -617,9 +618,49 @@ $("#file").onchange=async e=>{
  }catch{toast("Файл не подходит")}
  e.target.value=""};
 $("#bChk").onclick=()=>{$("#cfgm").classList.remove("show");checkPrices(true)};
+/* ---------- веб-пуши: отправляет GitHub Actions (notify.yml), подписки лежат в push/subs.json ---------- */
+const urlB64=b=>{const r=(b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"),a=atob(r);return Uint8Array.from(a,c=>c.charCodeAt(0))};
+const ghx=()=>({H:{Authorization:"Bearer "+S.cfg.token,Accept:"application/vnd.github+json"},base:`https://api.github.com/repos/${S.cfg.owner}/${S.cfg.repo}`});
+async function ghFile(path){const{H,base}=ghx();const g=await fetch(base+"/contents/"+path+"?t="+Date.now(),{headers:H,cache:"no-store"});
+ if(g.status==404)return null;if(!g.ok)throw new Error("GitHub "+g.status);const j=await g.json();return{sha:j.sha,text:b64d(j.content)}}
+async function dispatchNotify(inp){const{H,base}=ghx();
+ const r=await fetch(base+"/actions/workflows/notify.yml/dispatches",{method:"POST",headers:H,body:JSON.stringify({ref:"main",inputs:inp})});
+ if(r.status!==204)throw new Error(r.status==404?"нет файла notify.yml или права Actions у токена":"запуск notify: "+r.status)}
+async function getVapid(){let k=L("h_vapid","");if(k)return k;const f=await ghFile("push/public.txt");if(f){k=f.text.trim();W("h_vapid",k);return k}return null}
+async function updSubs(fn){
+ for(let t=0;t<4;t++){const f=await ghFile("push/subs.json");let d={a:[],b:[]};if(f){try{d=JSON.parse(f.text)}catch{}}
+  d.a=d.a||[];d.b=d.b||[];fn(d);const{H,base}=ghx();
+  const r=await fetch(base+"/contents/push/subs.json",{method:"PUT",headers:H,body:JSON.stringify({message:"push subs",content:b64e(JSON.stringify(d,null,1)),...(f?{sha:f.sha}:{})})});
+  if(r.ok)return;if(r.status!==409&&r.status!==422)throw new Error("запись подписки: "+r.status)}
+ throw new Error("не удалось сохранить подписку")}
+let lastN="";
+function notifyPartner(text){
+ if(!ghOn()||!L("h_push",0)||text===lastN)return;lastN=text;setTimeout(()=>{lastN=""},10000);
+ dispatchNotify({to:S.cfg.who=="a"?"b":"a",title:"Хотелки",body:text,tag:"h"+Date.now()}).catch(()=>{})}
+function setPushUi(){$("#bNtf").textContent=L("h_push",0)?"Уведомления: вкл":"Уведомления"}
+setPushUi();
 $("#bNtf").onclick=async()=>{
- if(!("Notification" in window)){toast("Уведомления не поддерживаются (на iPhone — только из установленного PWA)");return}
- const r=await Notification.requestPermission();toast(r=="granted"?"Уведомления включены":"Уведомления отключены")};
+ if(!ghOn()){toast("Сначала настрой синхронизацию");return}
+ if(!("serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window)){toast("Пуши работают только в приложении на экране «Домой» (iOS 16.4+)");return}
+ if(L("h_push",0)){
+  if(!confirm("Выключить уведомления на этом телефоне?"))return;
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+   if(sub){const ep=sub.endpoint;await sub.unsubscribe();await updSubs(d=>{d.a=d.a.filter(x=>x.endpoint!==ep);d.b=d.b.filter(x=>x.endpoint!==ep)})}}catch(e){}
+  W("h_push",0);setPushUi();toast("Уведомления выключены");return}
+ let perm;try{perm=await Notification.requestPermission()}catch{perm="denied"}
+ if(perm!=="granted"){toast("Разрешение на уведомления не выдано");return}
+ try{
+  let key=await getVapid();
+  if(!key){toast("Создаю ключ на GitHub, около 30 секунд…");await dispatchNotify({to:"init"});
+   for(let i=0;i<24&&!key;i++){await sleep(4000);key=await getVapid()}
+   if(!key)throw new Error("ключ не создался за 90 секунд")}
+  const reg=await navigator.serviceWorker.ready;
+  const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(key)});
+  const j=sub.toJSON(),rec={endpoint:j.endpoint,keys:j.keys,t:Date.now()};
+  await updSubs(d=>{d.a=d.a.filter(x=>x.endpoint!==rec.endpoint);d.b=d.b.filter(x=>x.endpoint!==rec.endpoint);d[S.cfg.who].push(rec)});
+  W("h_push",1);setPushUi();toast("Уведомления включены. Сейчас придёт проверочное");
+  await dispatchNotify({to:S.cfg.who,title:"Хотелки",body:"Уведомления работают",tag:"test"})
+ }catch(e){toast("Не получилось: "+e.message)}};
 
 /* ---------- stats ---------- */
 $("#bStats").onclick=()=>{
@@ -654,7 +695,7 @@ async function checkUpdate(manual){
 async function applyUpdate(){
  toast("Обновляю…");
  try{await doSync()}catch(e){}
- try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+ try{const rg=await navigator.serviceWorker.getRegistration();if(rg)await rg.update();
   for(const k of await caches.keys())await caches.delete(k)}catch(e){}
  location.replace(location.pathname+"?v="+Date.now())}
 document.addEventListener("click",e=>{if(e.target.id=="bDoUpd")applyUpdate()});
