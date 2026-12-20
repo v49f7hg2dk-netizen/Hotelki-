@@ -86,7 +86,7 @@ h1{font-size:34px;margin:0;font-weight:800;letter-spacing:-1px;line-height:1.1}
 .fh{display:flex;justify-content:space-between;align-items:center}.fh b{font-size:17px}
 .fx{color:var(--ac);font-size:16px;font-weight:500;width:84px;padding:6px 0;text-align:left}.fx.d{color:var(--r);text-align:right}
 .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
-.pc{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.pcw{position:relative}.pcw input{padding-right:42px}.suf{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--sub);font-weight:600}
 .lbl{font-size:13px;font-weight:600;color:var(--sub);margin:0 4px 6px}
 .hintx{font-size:12.5px;color:var(--sub);margin:0 4px;line-height:1.4}
 .pillb{flex:none!important;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-radius:16px;padding:0 16px;font-weight:700}
@@ -145,7 +145,8 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
  <div id="st"></div>
  <img id="prev" alt="" onerror="this.style.display='none'">
  <div><div class="lbl">Название</div><input id="title" placeholder="Что хочется"></div>
- <div><div class="lbl">Цена</div><div class="pc"><input id="price" placeholder="0" inputmode="decimal"><input id="cur" placeholder="Br" autocapitalize="off"></div><div class="hintx" id="conv" style="margin-top:6px"></div></div>
+ <div><div class="lbl">Цена в рублях</div><div class="pcw"><input id="price" placeholder="0" inputmode="decimal"><span class="suf">₽</span></div><div class="hintx" id="conv" style="margin-top:6px"></div></div>
+ <input id="cur" type="hidden" value="₽">
  <div><div class="lbl">Насколько хочется</div>
  <div class="prio" id="prio"><label data-v="red" class="red"><i class="dot"></i>Не очень</label><label data-v="orange" class="orange"><i class="dot"></i>Средне</label><label data-v="green" class="green"><i class="dot"></i>Очень</label></div></div>
  <details><summary>Ещё: магазин, фото, заметка, история</summary>
@@ -165,8 +166,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
  <div class="grp"><div class="gt">Оформление</div>
   <select id="theme"><option value="auto">Как в телефоне</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
  <div class="grp"><div class="gt">Курс валют</div>
-  <select id="cmode"><option value="orig">Цены как в магазине</option><option value="rub">Цены в рублях РФ (₽)</option></select>
-  <div class="hintx">Быстро переключить можно нажатием на цену в списке.</div>
+  <div class="hintx">Все цены в приложении хранятся в российских рублях. Цены в Br, $, € и других валютах пересчитываются по курсу Нацбанка РБ в момент добавления.</div>
   <div class="hintx" id="rateTxt"></div>
   <button class="btn g" id="bRate">Обновить курс</button></div>
  <div class="grp"><div class="gt">Синхронизация</div>
@@ -189,7 +189,7 @@ details>*{margin-bottom:8px}details input,details textarea{background:var(--fill
 <div class="modal" id="stm"><div class="box"><div class="grab"></div><div class="fh"><b>Статистика</b></div><div id="stbody" style="display:grid;gap:12px"></div><button class="btn g" id="bStClose">Закрыть</button></div></div>
 
 <script>
-const APP_VERSION="1.10.1";
+const APP_VERSION="1.11.0";
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
 const W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -423,10 +423,14 @@ async function ghResolve(u,say){
 const reached=i=>!i.bought&&i.p!=null&&i.t!=null&&i.p<=i.t;
 function lastDelta(i){const h=i.ph||[];if(h.length<2)return null;const a=h[h.length-2].p,b=h[h.length-1].p;return a?(b-a)/a*100:null}
 function setPrice(i,p,cur,src){
- if(p==null||p===i.p)return false;
+ if(p==null)return false;
+ const cv=toRub(p,cur);let conv=false;
+ if(cv){p=cv.p;conv=true}else if(cur&&curCode(cur)&&curCode(cur)!=="RUB")return false;
+ if(p===i.p)return false;
+ if(conv&&i.p!=null&&i.p>0&&Math.abs(p-i.p)/i.p<.01)return false;
  const old=i.p;i.ph=(i.ph||[]);i.ph.push({t:Date.now(),p});if(i.ph.length>60)i.ph.shift();
- i.p=p;if(cur)i.c=cur;
- hist(i,old==null?"Цена: "+fmt(p,i.c):"Цена "+fmt(old,i.c)+" → "+fmt(p,i.c)+(src?" ("+src+")":""),src);return true}
+ i.p=p;i.c="₽";
+ hist(i,old==null?"Цена: "+fmt(p,"₽"):"Цена "+fmt(old,"₽")+" → "+fmt(p,"₽")+(src?" ("+src+")":""),src);return true}
 function hist(i,txt,auto){i.h=i.h||[];i.h.push({t:Date.now(),by:auto?"auto":S.cfg.who,x:txt});if(i.h.length>80)i.h.shift()}
 let checking=false;
 async function checkPrices(force){
@@ -470,10 +474,11 @@ function card(i){
  <div class="card${i.bought?" bought":""}${flashId==i.id?" flash":""}" data-id="${i.id}"><div class="cr">
  <div class="th">${safe(i.img)?`<img src="${esc(i.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=GIFT">`:GIFT}</div>
  <div class="mid"><div class="t">${esc(i.title)}</div>
- <div class="pr">${priceHtml(i)}${dl}</div>
+ <div class="pr">${i.p!=null?`<b>${esc(fmt(i.p,i.c||"₽"))}</b>`:'<span class="sub">без цены</span>'}${dl}</div>
  <div class="meta"><span class="pp ${i.pr}"><i class="dot"></i>${PL[i.pr]||""}</span>${shop?`<span>${shop}</span>`:""}</div></div>
  <button class="ck ${i.bought?"on":""}" data-act="buy" aria-label="Куплено">${CHK}</button></div></div></div>`}
 function render(){
+ migrateCur();
  const A=S.cfg.who,B=A=="a"?"b":"a",order=[A,B];
  $("#tabs").innerHTML=order.map(o=>`<button data-tab="${o}" class="${S.ui.tab==o?"on":""}">${esc(nm(o))}<small>${live().filter(i=>i.o==o&&!i.bought).length}</small></button>`).join("");
  $("#lists").innerHTML=order.map(o=>{const a=visible(o);
@@ -521,11 +526,12 @@ document.querySelectorAll("#prio label").forEach(l=>l.onclick=()=>setPrio(l.data
 function setOwner(o){owner=o;document.querySelectorAll("#ownseg button").forEach(b=>b.classList.toggle("on",b.dataset.o==o))}
 document.querySelectorAll("#ownseg button").forEach(b=>b.onclick=()=>setOwner(b.dataset.o));
 function openDlg(it){
+ migrateCur();
  editId=it?it.id:null;
  $("#oa").textContent=nm("a");$("#ob").textContent=nm("b");setOwner(it?it.o:S.ui.tab);
  $("#dtitle").textContent=it?"Карточка":"Новая хотелка";$("#bDel").style.display=it?"":"none";
  $("#url").value=it?.url||"";$("#title").value=it?.title||"";$("#price").value=it?.p??"";
- $("#cur").value=curSym(it?.c||L("h_cur","Br"));setTimeout(convUi,0);$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
+ $("#cur").value="₽";setConv("");$("#shop").value=it?.s||"";$("#img").value=it?.img||"";$("#why").value=it?.w||"";
  setPrio(it?it.pr:"green");$("#st").textContent="";preview();
  document.querySelector("#dlg details").open=false;
  const h=it?[...(it.h||[])].reverse():[];
@@ -564,19 +570,25 @@ async function autofill(force){
  if(titleOK)set("#title",m.title);else if(!validProductTitle($("#title").value,u))$("#title").value="";
  if(photoOK)set("#img",m.img);else if(force)$("#img").value="";
  if(m.shop)set("#shop",m.shop);
- if(priceOK){set("#price",m.price);if(m.cur)$("#cur").value=curSym(m.cur)}
+ let pv=null,pNote="";
+ if(priceOK){const cd=curCode(m.cur);
+  if(!cd||cd==="RUB")pv=m.price;
+  else{if(!RATES)await loadRate();const cv=toRub(m.price,m.cur);
+   if(cv){pv=cv.p;setConv(`${fmt(m.price,m.cur)} → ${fmtRub(cv.p)} по курсу ${kTxt(cv.k)} ₽ за 1 ${curSym(m.cur)}`)}
+   else pNote="курс валют не загружен, цену введи вручную"}}
+ if(pv!=null)set("#price",pv);
  preview();
- $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",priceOK?"цена получена":"цена не получена"].join(" · ")+via+(m.note?". "+m.note:"")+(gerr&&!via?" · GitHub: "+gerr:"");
+ $("#st").textContent=[titleOK?"Название получено":"Название не получено",photoOK?"фото загружено":"фото не загружено",pv!=null?"цена получена":"цена не получена"].join(" · ")+via+(m.note?". "+m.note:"")+(pNote?". "+pNote:"")+(gerr&&!via?" · GitHub: "+gerr:"");
  }catch(e){$("#st").textContent="Не удалось получить данные магазина. Поля можно заполнить вручную."}
  finally{afBusy=false;$("#bFetch").disabled=false}}
 function parseShared(t){t=(t||"").trim();if(t.slice(0,8)!=="HOTELKI:")return null;try{const j=JSON.parse(t.slice(8));return j&&j.u?j:null}catch{return null}}
 function fillShared(j){
  let u=j.u;try{u=cleanProductURL(j.u)}catch{}
  $("#url").value=u;
- const p=num(j.p),ok=p!=null&&p>0;
+ const p=num(j.p);let ok=p!=null&&p>0,pv=p;
+ if(ok){const cd=curCode(j.c);if(cd&&cd!=="RUB"){const cv=toRub(p,j.c);if(cv){pv=cv.p;setConv(`${fmt(p,j.c)} → ${fmtRub(cv.p)} по курсу ${kTxt(cv.k)} ₽ за 1 ${curSym(j.c)}`)}else ok=false}}
  if(j.t)$("#title").value=String(j.t).trim();
- if(ok){$("#price").value=p}
- if(j.c)$("#cur").value=curSym(j.c);
+ if(ok){$("#price").value=pv}
  if(j.i&&safe(j.i))$("#img").value=j.i;
  if(j.s)$("#shop").value=j.s;
  preview();
@@ -613,12 +625,12 @@ $("#bSave").onclick=()=>{
 /* ---------- settings / backup ---------- */
 $("#bCfg").onclick=()=>{$("#verTxt").textContent="Версия приложения: "+APP_VERSION;
  $("#who").innerHTML=`<option value="a">${esc(nm("a"))}</option><option value="b">${esc(nm("b"))}</option>`;
- $("#who").value=S.cfg.who;$("#theme").value=S.cfg.theme||"auto";$("#cmode").value=CM;rateUi();$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
+ $("#who").value=S.cfg.who;$("#theme").value=S.cfg.theme||"auto";rateUi();$("#nameA").value=S.cfg.nameA;$("#nameB").value=S.cfg.nameB;
  $("#go").value=S.cfg.owner;$("#gr").value=S.cfg.repo;$("#gt").value=S.cfg.token;$("#gp").value=S.cfg.path;$("#gx").value=S.cfg.proxy||"";$("#cfgm").classList.add("show")};
 $("#bCfgClose").onclick=()=>$("#cfgm").classList.remove("show");
 $("#bCfgSave").onclick=()=>{
  S.cfg={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim(),path:$("#gp").value.trim()||"hotelki.json",proxy:$("#gx").value.trim(),
-  nameA:$("#nameA").value.trim()||"Буся",nameB:$("#nameB").value.trim()||"Мося",who:$("#who").value,theme:$("#theme").value};CM=$("#cmode").value;W("h_cm",CM);
+  nameA:$("#nameA").value.trim()||"Буся",nameB:$("#nameB").value.trim()||"Мося",who:$("#who").value,theme:$("#theme").value};
  W("h_cfg",S.cfg);applyTheme();S.ui.tab=S.cfg.who;$("#cfgm").classList.remove("show");render();doSync()};
 $("#bExp").onclick=()=>{
  const data={app:"hotelki",v:1,exported:new Date().toISOString(),names:{a:S.cfg.nameA,b:S.cfg.nameB},items:live()};
@@ -679,35 +691,38 @@ $("#bNtf").onclick=async()=>{
  }catch(e){toast("Не получилось: "+e.message)}};
 
 
-/* ---------- курс BYN → RUB (официальный курс Нацбанка РБ) ---------- */
-let RATE=L("h_rate",null);
-const isByn=c=>curSym(c)==="Br";
-let CM=L("h_cm","orig");
+/* ---------- курсы валют (Нацбанк РБ): всё приложение хранит цены в российских рублях ---------- */
+let RATES=L("h_rates",null);
+const CODES={"Br":"BYN","₽":"RUB","$":"USD","€":"EUR","₴":"UAH","₸":"KZT","zł":"PLN","£":"GBP"};
+const curCode=c=>CODES[curSym(c)]||"";
 const fmtRub=v=>Math.round(v).toLocaleString("ru-RU")+" ₽";
+const rubPer=code=>RATES&&RATES.m&&RATES.m[code]&&RATES.m.RUB?RATES.m[code]/RATES.m.RUB:null;
+function toRub(p,c){const code=curCode(c);if(p==null||!code||code==="RUB")return null;const k=rubPer(code);return k?{p:Math.round(p*k),k,code}:null}
 const dmy=d=>{const m=String(d||"").match(/(\d{4})-(\d\d)-(\d\d)/);return m?m[3]+"."+m[2]+"."+m[1]:""};
-const canRub=i=>!!(RATE&&i.p!=null&&isByn(i.c));
-function priceHtml(i){
- if(i.p==null)return'<span class="sub">без цены</span>';
- const sw=canRub(i)?'<span class="sw">⇄</span>':"";
- if(CM==="rub"&&canRub(i))return`<span class="pt"><span class="sub">≈</span> <b>${esc(fmtRub(i.p*RATE.r))}</b>${sw}</span>`;
- return`<span class="pt"><b>${esc(fmt(i.p,i.c))}</b>${sw}</span>`}
-$("#lists").addEventListener("click",e=>{if(!e.target.closest(".pt"))return;
- e.stopPropagation();e.preventDefault();CM=CM==="rub"?"orig":"rub";W("h_cm",CM);render()},true);
-function convUi(){const e=$("#conv");if(!e)return;const p=num($("#price").value);
- e.textContent=RATE&&p!=null&&p>0&&isByn($("#cur").value)?`≈ ${fmtRub(p*RATE.r)} · 1 Br = ${RATE.r.toFixed(2).replace(".",",")} ₽`:""}
-function rateUi(){const e=$("#rateTxt");if(!e)return;
- e.textContent=RATE?`1 Br = ${RATE.r.toFixed(2).replace(".",",")} ₽ · ${RATE.src}${RATE.d?", курс на "+dmy(RATE.d):""}`:"Курс пока не загружен"}
+const kTxt=k=>k.toFixed(2).replace(".",",");
+function setConv(t){const e=$("#conv");if(e)e.textContent=t||""}
+function rateUi(){const e=$("#rateTxt");if(!e)return;const k=rubPer("BYN");
+ e.textContent=k?`1 Br = ${kTxt(k)} ₽ · ${RATES.src}${RATES.d?", курс на "+dmy(RATES.d):""}`:"Курс пока не загружен"}
+function migrateCur(){
+ if(!RATES)return false;let ch=false;
+ for(const i of Object.values(S.items)){
+  if(!i||i.x||!i.c)continue;const code=curCode(i.c);if(!code||code==="RUB"){if(i.c!=="₽"&&code==="RUB"){i.c="₽";}continue}
+  const k=rubPer(code);if(!k)continue;
+  if(i.p!=null)i.p=Math.round(i.p*k);
+  if(i.ph)i.ph=i.ph.map(x=>({...x,p:Math.round(x.p*k)}));
+  i.c="₽";i.u=Date.now();hist(i,"Цена пересчитана в ₽ ("+code+")",true);ch=true}
+ if(ch){persist();queueSync()}return ch}
 async function loadRate(force){
- if(!force&&RATE&&Date.now()-RATE.t<6*3600e3)return;
+ if(!force&&RATES&&Date.now()-RATES.t<6*3600e3)return;
  let n=null;
- try{const r=await fetch("https://api.nbrb.by/exrates/rates/RUB?parammode=2",{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
-  if(!(j.Cur_OfficialRate>0&&j.Cur_Scale>0))throw 0;
-  n={r:j.Cur_Scale/j.Cur_OfficialRate,d:String(j.Date||"").slice(0,10),t:Date.now(),src:"Нацбанк РБ"}}
+ try{const r=await fetch("https://api.nbrb.by/exrates/rates?periodicity=0",{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+  const m={BYN:1};j.forEach(x=>{if(x.Cur_Abbreviation&&x.Cur_Scale>0)m[x.Cur_Abbreviation]=x.Cur_OfficialRate/x.Cur_Scale});
+  if(!m.RUB)throw 0;n={m,d:String((j[0]||{}).Date||"").slice(0,10),t:Date.now(),src:"Нацбанк РБ"}}
  catch(e){try{const r=await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/byn.json",{cache:"no-store"});
-  const j=await r.json();if(!(j.byn&&j.byn.rub>0))throw 0;n={r:j.byn.rub,d:j.date||"",t:Date.now(),src:"currency-api"}}catch(e2){}}
- if(n){RATE=n;W("h_rate",n);render();convUi();rateUi();if(force)toast("Курс обновлён: 1 Br = "+n.r.toFixed(2).replace(".",",")+" ₽")}
+  const j=await r.json();const m={BYN:1};Object.keys(j.byn||{}).forEach(k=>{if(j.byn[k]>0)m[k.toUpperCase()]=1/j.byn[k]});
+  if(!m.RUB)throw 0;n={m,d:j.date||"",t:Date.now(),src:"currency-api"}}catch(e2){}}
+ if(n){RATES=n;W("h_rates",n);migrateCur();render();rateUi();if(force)toast("Курс обновлён: 1 Br = "+kTxt(rubPer("BYN"))+" ₽")}
  else if(force)toast("Не удалось загрузить курс")}
-$("#price").addEventListener("input",convUi);$("#cur").addEventListener("input",convUi);
 $("#bRate").onclick=()=>loadRate(true);
 loadRate();setInterval(()=>loadRate(),30*60e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadRate()});
@@ -722,8 +737,8 @@ $("#bStats").onclick=()=>{
   const bar=(p,c)=>`<div class="bar2"><i style="width:${pc(p)/tot*100}%;background:${c}"></i></div>`;
   return `<div class="sc"><h4>${esc(nm(o))}</h4><div class="stat">
   <span>Хотелок</span><b>${act.length}</b><span>Куплено</span><b>${b.length}</b>
-  <span>Всего на сумму</span><b>${esc(fmt(sum(act))||"0")}</b><span>Потрачено</span><b>${esc(fmt(sum(b))||"0")}</b>
-  <span>Подешевело на</span><b>${esc(fmt(sav)||"0")}</b></div>
+  <span>Всего на сумму</span><b>${esc(fmt(sum(act),"₽"))}</b><span>Потрачено</span><b>${esc(fmt(sum(b),"₽"))}</b>
+  <span>Подешевело на</span><b>${esc(fmt(sav,"₽"))}</b></div>
   <div class="lbl" style="margin-top:12px">Очень хочу ${pc("green")} · Средне ${pc("orange")} · Не очень ${pc("red")}</div>
   ${bar("green","var(--g)")}${bar("orange","var(--o)")}${bar("red","var(--r)")}</div>`};
  $("#stbody").innerHTML=blk("a")+blk("b");$("#stm").classList.add("show")};
